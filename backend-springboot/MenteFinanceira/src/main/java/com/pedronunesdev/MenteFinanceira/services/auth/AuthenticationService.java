@@ -53,8 +53,7 @@ public class AuthenticationService {
         );
     }
 
-    public User me() {
-
+    public User getAuthenticatedUser() {
 
         UserDetailsImpl userDetails = getUserDetailsImpl();
 

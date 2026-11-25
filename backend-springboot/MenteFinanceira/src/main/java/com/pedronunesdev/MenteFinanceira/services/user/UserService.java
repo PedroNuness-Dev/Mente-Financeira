@@ -63,7 +63,7 @@ public class UserService {
 
         log.info("Retrieving authenticated user profile");
 
-        User userAuthenticated = authenticationService.me();
+        User userAuthenticated = authenticationService.getAuthenticatedUser();
 
         return new UserResponse(
             userAuthenticated.getId(),

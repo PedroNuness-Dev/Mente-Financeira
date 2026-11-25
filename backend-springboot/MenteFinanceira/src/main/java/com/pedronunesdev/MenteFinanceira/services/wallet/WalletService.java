@@ -29,7 +29,7 @@ public class WalletService {
     @Transactional
     public WalletResponse registerWalletForUser(WalletRegisterRequest request){
 
-        User user = authenticationService.me();
+        User user = authenticationService.getAuthenticatedUser();
 
         log.info("Starting wallet registration. userId={}", user.getId());
 
