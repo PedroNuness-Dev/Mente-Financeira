@@ -54,4 +54,10 @@ public class WalletController {
 
         return ResponseEntity.ok(walletService.walletCheckExist());
     }
+
+    @PutMapping("/rollback/movement/{movementId}")
+    public ResponseEntity<Void> rollbackBalanceAfterDeleteMovement(@PathVariable Long movementId){
+        walletService.rollbackBalanceAfterDeleteMovement(movementId);
+        return ResponseEntity.noContent().build();
+    }
 }

@@ -1,6 +1,7 @@
 package com.pedronunesdev.MenteFinanceira.repositories.movement;
 
 import com.pedronunesdev.MenteFinanceira.domain.movement.Movement;
+import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
 import com.pedronunesdev.MenteFinanceira.dto.movement.TotalByCategory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface MovementRepository extends JpaRepository<Movement,Long> {
 
@@ -45,4 +47,11 @@ public interface MovementRepository extends JpaRepository<Movement,Long> {
     ORDER BY SUM(m.movedAmount) DESC
 """)
     List<TotalByCategory> totalByCategory(@Param("id") Long userId, @Param("firstDay") LocalDateTime firstDay, @Param("lastDay") LocalDateTime lastDay);
+
+    @Query("""
+    SELECT m FROM Movement m
+    WHERE m.wallet = :wallet
+    AND m.movementId = :movementId
+""")
+    Optional<Movement> findMovementByMovementIdAndWallet(@Param("movementId") Long movementId, @Param("wallet") Wallet wallet);
 }

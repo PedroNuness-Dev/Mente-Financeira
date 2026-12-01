@@ -21,7 +21,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ExceptionResponse response = new ExceptionResponse(
                 LocalDateTime.now(),
                 httpStatus.value(),
-                ex.getMessage(),
+                "Erro interno no servidor, tente novamente mais tarde",
                 request.getDescription(false)
         );
         return new ResponseEntity<>(response,httpStatus);

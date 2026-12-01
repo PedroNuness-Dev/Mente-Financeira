@@ -162,4 +162,22 @@ public class WalletService {
         }
         else return new WalletCheckRequest(false);
     }
+
+    @Transactional
+    public void rollbackBalanceAfterDeleteMovement(Long movementId){
+
+        User user = authenticationService.getAuthenticatedUser();
+
+        Wallet wallet = user.getWallet();
+
+        RollBackBalance rollBackBalance = movementService.deleteMovementByIdAndWallet(movementId,wallet);
+
+        if (rollBackBalance.movementType() == MovementType.RETIRADA) {
+            wallet.deposit(rollBackBalance.transectionAmount());
+        } else {
+            wallet.withdraw(rollBackBalance.transectionAmount());
+        }
+
+        walletRepository.save(wallet);
+    }
 }

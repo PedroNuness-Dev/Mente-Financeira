@@ -4,7 +4,9 @@ import com.pedronunesdev.MenteFinanceira.domain.movement.Movement;
 import com.pedronunesdev.MenteFinanceira.domain.movement.MovementCategory;
 import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
 import com.pedronunesdev.MenteFinanceira.dto.movement.*;
+import com.pedronunesdev.MenteFinanceira.dto.wallet.RollBackBalance;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
+import com.pedronunesdev.MenteFinanceira.exception.ResourceNotFoundException;
 import com.pedronunesdev.MenteFinanceira.mappers.movement.MovementMapper;
 import com.pedronunesdev.MenteFinanceira.repositories.movement.MovementRepository;
 import com.pedronunesdev.MenteFinanceira.services.auth.AuthenticationService;
@@ -169,6 +171,20 @@ public class MovementService {
                 totalWithdrawal,
                 categoryPercentages
         );
+    }
+
+    public RollBackBalance deleteMovementByIdAndWallet(Long movementId, Wallet wallet){
+
+        Movement movement = movementRepository.findMovementByMovementIdAndWallet(movementId,wallet)
+                .orElseThrow(() -> new ResourceNotFoundException("Movimento para a carteira não encontrado"));
+
+        MovementType movementType = movement.getMovementType();
+
+        BigDecimal transactionAmount = movement.getMovedAmount();
+
+        movementRepository.delete(movement);
+
+        return new RollBackBalance(movementType,transactionAmount);
     }
 
     private Page<MovementResponse> findMovementByDate(Long userId, LocalDate initialDate, LocalDate finalDate, Pageable pageable){
