@@ -1,0 +1,46 @@
+<svg
+  class="logo"
+  [attr.viewBox]="viewBox()"
+  [attr.width]="largura()"
+  [attr.height]="altura()"
+  role="img"
+  aria-label="Mente Financeira"
+  focusable="false"
+>
+  <!-- Símbolo: copiado de public/marca/simbolo.svg (as cores ficam no SCSS) -->
+  <svg
+    [attr.x]="geometria().simbolo.x"
+    [attr.y]="geometria().simbolo.y"
+    [attr.width]="geometria().simbolo.largura"
+    [attr.height]="geometria().simbolo.altura"
+    viewBox="6 10 108 92"
+    aria-hidden="true"
+  >
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8">
+      <g class="logo__cerebro">
+        <path d="M78 27 A17 17 0 0 0 48 22 A16 16 0 0 0 24 38 A16 16 0 0 0 20 66 A16 16 0 0 0 42 86 A13 13 0 0 0 66 90 A15 15 0 0 0 94 76 A15 15 0 0 0 102 52" />
+        <path d="M48 22 C50 30 46 36 40 38" />
+        <path d="M20 66 C28 64 32 58 31 52" />
+        <path d="M66 90 C64 82 68 76 76 75" />
+      </g>
+      <polyline class="logo__seta" points="30,76 50,56 62,66 93,35" />
+    </g>
+    <path class="logo__ponta" d="M104 24 L99.5 45 L83 28.5 Z" stroke-width="3" stroke-linejoin="round" />
+  </svg>
+
+  @switch (variante()) {
+    @case ('horizontal') {
+      <g class="logo__nome" font-size="34" aria-hidden="true">
+        <text class="logo__mente" x="122" y="42" textLength="106" lengthAdjust="spacing">Mente</text>
+        <text class="logo__financeira" x="122" y="80" textLength="174" lengthAdjust="spacing">Financeira</text>
+      </g>
+    }
+    @case ('vertical') {
+      <g class="logo__nome" aria-hidden="true">
+        <text class="logo__mente" x="4" y="205.3" font-size="44" textLength="149" lengthAdjust="spacing">MENTE</text>
+        <text class="logo__financeira" x="161.5" y="205.3" font-size="44" textLength="262" lengthAdjust="spacing">FINANCEIRA</text>
+        <text class="logo__slogan" x="71.7" y="235.3" font-size="15" textLength="284" lengthAdjust="spacing">EDUCAÇÃO &amp; ESTRATÉGIA</text>
+      </g>
+    }
+  }
+</svg>

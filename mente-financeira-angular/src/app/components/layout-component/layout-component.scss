@@ -52,6 +52,26 @@
     background: var(--nav-borda);
   }
 
+  /* Símbolo da marca no início da cápsula: leva à visão geral */
+  &__marca {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--nav-item);
+    height: var(--nav-item);
+    border-radius: 50%;
+    transition: transform var(--dur-base) var(--ease-spring);
+
+    &:hover {
+      transform: scale(1.08) rotate(-6deg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+  }
+
   &__acoes {
     display: flex;
     align-items: center;
@@ -509,8 +529,13 @@
     animation-name: mf-fade-in; /* sem transform: não desloca o dock fixo durante a entrada */
   }
 
+  /* A cápsula ocupa a largura toda: marca à esquerda, ações à direita */
   .topo {
-    justify-content: flex-end;
+    justify-content: stretch;
+  }
+
+  .barra__acoes {
+    margin-left: auto;
   }
 
   .barra__divisor {
@@ -519,6 +544,7 @@
 
   .barra {
     --nav-altura: 3.4rem;
+    flex: 1;
     /* backdrop-filter criaria um bloco de contenção e prenderia o dock (fixed) dentro da barra */
     backdrop-filter: none;
     background: #12211c;

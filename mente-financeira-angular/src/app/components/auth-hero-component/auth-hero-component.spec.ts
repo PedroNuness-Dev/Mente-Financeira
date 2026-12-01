@@ -14,10 +14,12 @@ describe('AuthHeroComponent', () => {
     await fixture.whenStable();
   });
 
-  it('exibe a manchete e o mascote com texto alternativo', () => {
+  it('exibe a manchete e o mascote acenando como imagem decorativa', () => {
     const el: HTMLElement = fixture.nativeElement;
+    const mascote = el.querySelector('img');
 
     expect(el.querySelector('h1')?.textContent).toContain('uma vida financeira');
-    expect(el.querySelector('img')?.getAttribute('alt')).toContain('Mascote');
+    expect(mascote?.getAttribute('src')).toBe('marca/mascote-acenando.svg');
+    expect(mascote?.getAttribute('alt')).toBe('');
   });
 });

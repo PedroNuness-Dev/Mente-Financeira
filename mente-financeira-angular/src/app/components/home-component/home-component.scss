@@ -282,8 +282,10 @@
     margin-top: 0.5rem;
   }
 
+  /* Mascote quase quadrado (250×262): limitado para o cartão não crescer demais na vertical */
   &__mascote {
-    width: 100%;
+    justify-self: center;
+    width: min(100%, 16rem);
     height: auto;
     animation: mf-float 7s ease-in-out infinite;
   }
@@ -339,8 +341,7 @@
     grid-template-columns: 1fr;
 
     &__mascote {
-      max-width: 18rem;
-      justify-self: center;
+      width: min(52%, 11rem);
       order: -1;
     }
 

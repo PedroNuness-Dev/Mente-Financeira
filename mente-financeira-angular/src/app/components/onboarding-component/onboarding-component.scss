@@ -72,11 +72,12 @@
     letter-spacing: -0.015em;
   }
 
+  /* Mascote quase quadrado (250×262): centralizado e menor que a lateral, para não espremer as etapas */
   &__mascote {
-    width: 100%;
+    align-self: center;
+    width: min(76%, 12rem);
     height: auto;
-    margin-top: auto;
-    translate: 0 8%;
+    margin: auto 0 1.25rem;
     animation: mascote-entra var(--dur-slower) var(--ease-spring) 250ms backwards,
       mf-float 5s ease-in-out 1s infinite;
   }

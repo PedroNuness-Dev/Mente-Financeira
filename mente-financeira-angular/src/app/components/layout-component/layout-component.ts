@@ -17,6 +17,7 @@ import { AuthService } from '../../services/auth/auth-service';
 import { ThemeService } from '../../services/theme/theme-service';
 import { SplashService } from '../../services/splash/splash-service';
 import { formatarDataBr, lerDataHora } from '../../utils/formatar-data';
+import { LogoComponent } from '../logo-component/logo-component';
 
 /** Itens da navbar: o ícone é uma lista de "d" de <path> (traço 24x24). */
 export const ITENS_NAV = [
@@ -32,7 +33,7 @@ const LIMITE_COMPACTO_PX = 24;
 
 @Component({
   selector: 'app-layout-component',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, LogoComponent],
   templateUrl: './layout-component.html',
   styleUrl: './layout-component.scss',
 })

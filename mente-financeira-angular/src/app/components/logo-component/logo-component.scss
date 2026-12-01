@@ -1,0 +1,65 @@
+/* Cores do logo: as mesmas dos arquivos de public/marca/, vindas dos tokens.
+   Claro: cérebro --primary, seta --primary-light, "Mente" --ink, "Financeira" --primary.
+   Escuro (simbolo-escuro.svg): cérebro e "Financeira" #4cbb7a, seta e "Mente" #f1f3ef. */
+:host {
+  --_cerebro: var(--primary);
+  --_seta: var(--primary-light);
+  --_mente: var(--ink);
+  --_financeira: var(--primary);
+  --_slogan: var(--ink-soft);
+
+  display: inline-flex;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+:host-context([data-tema='escuro']) {
+  --_cerebro: var(--accent-green);
+  --_seta: var(--ink);
+  --_financeira: var(--accent-green);
+}
+
+/* Superfícies escuras nos dois temas (ex.: a cápsula da navbar). Vem depois para vencer o tema claro. */
+:host(.logo--fundo-escuro) {
+  --_cerebro: var(--accent-green);
+  --_seta: #f1f3ef;
+  --_mente: #f1f3ef;
+  --_financeira: var(--accent-green);
+  --_slogan: #8f9a94;
+}
+
+.logo {
+  display: block;
+  overflow: visible;
+
+  &__cerebro {
+    stroke: var(--_cerebro);
+  }
+
+  &__seta {
+    stroke: var(--_seta);
+  }
+
+  &__ponta {
+    fill: var(--_seta);
+    stroke: var(--_seta);
+  }
+
+  &__nome {
+    font-family: var(--font-sans);
+    font-weight: 800;
+  }
+
+  &__mente {
+    fill: var(--_mente);
+  }
+
+  &__financeira {
+    fill: var(--_financeira);
+  }
+
+  &__slogan {
+    font-weight: 600;
+    fill: var(--_slogan);
+  }
+}

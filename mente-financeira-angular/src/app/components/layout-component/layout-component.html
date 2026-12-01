@@ -1,6 +1,13 @@
 <div class="shell">
   <header class="topo" [class.topo--compacto]="rolou()">
     <nav class="barra" aria-label="Navegação principal">
+      <!-- Marca: a cápsula é escura nos dois temas, por isso o símbolo usa sempre as cores da versão escura -->
+      <a class="barra__marca" routerLink="/home" aria-label="Mente Financeira, ir para a visão geral">
+        <app-logo variante="simbolo" fundo="escuro" [tamanho]="26" />
+      </a>
+
+      <span class="barra__divisor barra__divisor--marca" aria-hidden="true"></span>
+
       <!-- Trilho dos links: a "pílula" desliza até o link ativo (posição medida em TS) -->
       <div #trilho class="trilho" [style.--x.px]="pilula().x" [style.--w.px]="pilula().w" [class.trilho--pronto]="pilula().w > 0" [style.--sx.px]="sombra().x" [style.--sw.px]="sombra().w" [class.trilho--espiando]="sombra().visivel">
         <span class="trilho__sombra" aria-hidden="true"></span>

@@ -49,8 +49,9 @@
   text-align: center;
 }
 
+/* Mascote quase quadrado (250×262): limita também pela altura, para a saudação caber abaixo */
 .splash__palco {
-  width: min(78vw, 420px);
+  width: min(64vw, 17rem, 40vh);
   margin-bottom: 1rem;
   animation: mf-float 6s ease-in-out 1.4s infinite;
 }

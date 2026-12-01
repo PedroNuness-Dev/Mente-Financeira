@@ -58,16 +58,19 @@
 }
 
 /* ---------- Palco do mascote ---------- */
+/* O mascote é quase quadrado (250×262): a largura também respeita a altura da tela,
+   para a manchete e o mascote caberem juntos em notebooks */
 .palco {
   position: relative;
-  width: min(100%, 560px);
+  width: min(100%, 520px);
   align-self: center;
 
   &__mascote {
     position: relative;
     display: block;
-    width: 100%;
+    width: min(56%, 42vh);
     height: auto;
+    margin-inline: auto;
     translate: calc(var(--px) * 14px) calc(var(--py) * 10px);
     transition: translate 700ms var(--ease-out);
     animation:
@@ -100,10 +103,11 @@
   width: 11.5rem;
   transition: translate 700ms var(--ease-out);
 
+  /* Saldo à direita da cabeça e meta embaixo à esquerda: não cobrem a mão que acena nem o celular */
   &--saldo {
     --tom: var(--primary-light);
-    top: 4%;
-    left: -6%;
+    top: 0;
+    right: -8%;
     translate: calc(var(--px) * -26px) calc(var(--py) * -18px);
     animation:
       mf-pop 700ms var(--ease-bounce) 800ms backwards,
@@ -112,8 +116,8 @@
 
   &--meta {
     --tom: var(--accent-gold);
-    right: -4%;
-    bottom: 6%;
+    left: -8%;
+    bottom: 4%;
     width: 13rem;
     translate: calc(var(--px) * -34px) calc(var(--py) * -24px);
     animation:

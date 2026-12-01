@@ -346,18 +346,27 @@
   &__aviso {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.6rem;
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--danger);
     animation: mf-rise var(--dur-base) var(--ease-out);
-
-    svg {
-      flex-shrink: 0;
-      width: 0.95rem;
-      height: 0.95rem;
-    }
   }
+
+  /* Mascote preocupado: surge com um "susto" e assenta (desligado em reduced-motion) */
+  &__mascote {
+    flex-shrink: 0;
+    width: 3rem;
+    height: auto;
+    transform-origin: 50% 90%;
+    animation: susto 600ms var(--ease-out) 80ms backwards;
+  }
+}
+
+@keyframes susto {
+  0% { opacity: 0; transform: translateY(8px) scale(0.6) rotate(-10deg); }
+  55% { opacity: 1; transform: translateY(-2px) scale(1.05) rotate(5deg); }
+  80% { transform: rotate(-2deg); }
 }
 
 .escolhida {
@@ -793,6 +802,10 @@
     padding: 0.65rem 0.85rem;
     font-size: 0.78rem;
 
+    &__mascote {
+      width: 2.5rem;
+    }
+
     &__linha--total {
       padding-top: 0.35rem;
 
@@ -867,6 +880,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dialogo,
+  .previa__mascote,
   .opcao,
   .valor__campo--pulso,
   .selo {

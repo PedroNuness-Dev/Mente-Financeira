@@ -85,6 +85,20 @@ describe('NovaMovimentacaoComponent', () => {
     expect(component.saldoNegativo()).toContain('5,00');
   });
 
+  it('mostra o mascote preocupado, decorativo, só junto do aviso de saldo negativo', async () => {
+    await criar('RETIRADA', 10);
+    const mascote = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>('.previa__mascote');
+
+    component.centavos.set(500);
+    fixture.detectChanges();
+    expect(mascote()).toBeNull();
+
+    component.centavos.set(1500);
+    fixture.detectChanges();
+    expect(mascote()?.getAttribute('src')).toBe('marca/mascote-preocupado.svg');
+    expect(mascote()?.getAttribute('alt')).toBe('');
+  });
+
   it('filtra as categorias pelo nome, ignorando acentos e maiúsculas', async () => {
     await criar('RETIRADA');
     component.busca.set('SAUDE');
