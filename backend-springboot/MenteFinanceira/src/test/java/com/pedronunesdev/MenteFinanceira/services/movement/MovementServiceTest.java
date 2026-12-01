@@ -1,18 +1,14 @@
 package com.pedronunesdev.MenteFinanceira.services.movement;
 
 import com.pedronunesdev.MenteFinanceira.domain.movement.Movement;
+import com.pedronunesdev.MenteFinanceira.domain.movement.MovementCategory;
 import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
-import com.pedronunesdev.MenteFinanceira.dto.movement.AnalysisMovementCategory;
-import com.pedronunesdev.MenteFinanceira.dto.movement.MovementResponse;
-import com.pedronunesdev.MenteFinanceira.dto.movement.PercentageMovementCategory;
-import com.pedronunesdev.MenteFinanceira.dto.movement.TotalByCategory;
-import com.pedronunesdev.MenteFinanceira.dto.wallet.BalanceResponse;
-import com.pedronunesdev.MenteFinanceira.enums.movement.MovementCategory;
+import com.pedronunesdev.MenteFinanceira.dto.movement.*;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
+import com.pedronunesdev.MenteFinanceira.exception.ResourceNotFoundException;
 import com.pedronunesdev.MenteFinanceira.mappers.movement.MovementMapper;
 import com.pedronunesdev.MenteFinanceira.repositories.movement.MovementRepository;
 import com.pedronunesdev.MenteFinanceira.services.auth.AuthenticationService;
-import com.pedronunesdev.MenteFinanceira.services.wallet.WalletService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,20 +26,25 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class MovementServiceTest {
+class   MovementServiceTest {
 
     private static final Long USER_ID = 1L;
     private static final Pageable PAGEABLE = PageRequest.of(0, 20);
+
+    // Categorias agora são registros do banco: nos testes, só instâncias com id e nome
+    private static final MovementCategory SALARIO = category(1L, "Salário", MovementType.ENTRADA);
+    private static final MovementCategory RENDIMENTOS = category(2L, "Rendimentos", MovementType.ENTRADA);
+    private static final MovementCategory MERCADO = category(3L, "Mercado", MovementType.RETIRADA);
+    private static final MovementCategory LAZER = category(4L, "Lazer", MovementType.RETIRADA);
+    // Sem tipo: vale tanto para entrada quanto para retirada
+    private static final MovementCategory INVESTIMENTOS = category(5L, "Investimentos", null);
 
     @Mock
     private MovementRepository movementRepository;
@@ -52,20 +53,30 @@ class MovementServiceTest {
     @Mock
     private MovementMapper movementMapper;
     @Mock
-    private WalletService walletService;
+    private MovementCategoryService movementCategoryService;
     @InjectMocks
     private MovementService movementService;
+
+    private static MovementCategory category(Long id, String name, MovementType type) {
+        return MovementCategory.builder().movementCategoryId(id).name(name).movementType(type).build();
+    }
+
+    private static MovementCategoryResponse responseOf(MovementCategory category) {
+        return new MovementCategoryResponse(
+                category.getMovementCategoryId(), category.getName(), category.getMovementType());
+    }
 
     @Nested
     @DisplayName("Registro de movimentação")
     class RegisterMovement {
 
         @Test
-        @DisplayName("Deve montar a movimentação com os dados recebidos, salvar e devolver os dados salvos")
+        @DisplayName("Deve buscar a categoria pelo id, montar a movimentação, salvar e devolver os dados salvos")
         void shouldBuildSaveAndReturnMovement() {
             Wallet wallet = Wallet.builder().walletId(10L).balance(new BigDecimal("500.00")).build();
             LocalDateTime executionDate = LocalDateTime.of(2026, 11, 17, 14, 30);
 
+            when(movementCategoryService.getById(MERCADO.getMovementCategoryId())).thenReturn(MERCADO);
             when(movementRepository.save(any(Movement.class))).thenAnswer(invocation -> {
                 Movement toSave = invocation.getArgument(0);
                 toSave.setMovementId(99L);
@@ -74,7 +85,8 @@ class MovementServiceTest {
             });
 
             MovementResponse response = movementService.registerMovement(
-                    new BigDecimal("150.00"), "Compras da semana", MovementType.RETIRADA, "mercado", wallet);
+                    new BigDecimal("150.00"), "Compras da semana", MovementType.RETIRADA,
+                    MERCADO.getMovementCategoryId(), wallet);
 
             ArgumentCaptor<Movement> captor = ArgumentCaptor.forClass(Movement.class);
             verify(movementRepository).save(captor.capture());
@@ -83,14 +95,15 @@ class MovementServiceTest {
             assertThat(saved.getMovedAmount()).isEqualByComparingTo("150.00");
             assertThat(saved.getDescription()).isEqualTo("Compras da semana");
             assertThat(saved.getMovementType()).isEqualTo(MovementType.RETIRADA);
-            assertThat(saved.getMovementCategory()).isEqualTo(MovementCategory.MERCADO);
+            assertThat(saved.getMovementCategory()).isSameAs(MERCADO);
             assertThat(saved.getWallet()).isSameAs(wallet);
 
             assertThat(response.movementId()).isEqualTo(99L);
             assertThat(response.movedAmount()).isEqualByComparingTo("150.00");
             assertThat(response.executionDate()).isEqualTo(executionDate);
             assertThat(response.movementType()).isEqualTo(MovementType.RETIRADA);
-            assertThat(response.movementCategory()).isEqualTo(MovementCategory.MERCADO);
+            assertThat(response.movementCategory()).isEqualTo(new MovementCategoryResponse(3L, "Mercado", MovementType.RETIRADA));
+            assertThat(response.description()).isEqualTo("Compras da semana");
         }
 
         @Test
@@ -98,11 +111,60 @@ class MovementServiceTest {
         void shouldRejectUnknownCategory() {
             Wallet wallet = Wallet.builder().walletId(10L).balance(BigDecimal.TEN).build();
 
+            when(movementCategoryService.getById(404L))
+                    .thenThrow(new ResourceNotFoundException("Categoria de movimentação com id: 404 não encontrado"));
+
             assertThatThrownBy(() -> movementService.registerMovement(
-                    BigDecimal.TEN, "Teste", MovementType.ENTRADA, "CATEGORIA_QUE_NAO_EXISTE", wallet))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    BigDecimal.TEN, "Teste", MovementType.ENTRADA, 404L, wallet))
+                    .isInstanceOf(ResourceNotFoundException.class);
 
             verify(movementRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Deve rejeitar categoria de retirada usada numa entrada, sem salvar nada")
+        void shouldRejectCategoryOfTheOtherType() {
+            Wallet wallet = Wallet.builder().walletId(10L).balance(BigDecimal.TEN).build();
+
+            when(movementCategoryService.getById(MERCADO.getMovementCategoryId())).thenReturn(MERCADO);
+
+            assertThatThrownBy(() -> movementService.registerMovement(
+                    BigDecimal.TEN, "Teste", MovementType.ENTRADA, MERCADO.getMovementCategoryId(), wallet))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Mercado");
+
+            verify(movementRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Deve rejeitar categoria de entrada usada numa retirada, sem salvar nada")
+        void shouldRejectIncomeCategoryInWithdrawal() {
+            Wallet wallet = Wallet.builder().walletId(10L).balance(BigDecimal.TEN).build();
+
+            when(movementCategoryService.getById(SALARIO.getMovementCategoryId())).thenReturn(SALARIO);
+
+            assertThatThrownBy(() -> movementService.registerMovement(
+                    BigDecimal.TEN, "Teste", MovementType.RETIRADA, SALARIO.getMovementCategoryId(), wallet))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Salário");
+
+            verify(movementRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Categoria sem tipo deve ser aceita tanto em entrada quanto em retirada")
+        void shouldAcceptCategoryWithoutTypeInBothDirections() {
+            Wallet wallet = Wallet.builder().walletId(10L).balance(BigDecimal.TEN).build();
+
+            when(movementCategoryService.getById(INVESTIMENTOS.getMovementCategoryId())).thenReturn(INVESTIMENTOS);
+            when(movementRepository.save(any(Movement.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            movementService.registerMovement(
+                    BigDecimal.TEN, "Resgate", MovementType.ENTRADA, INVESTIMENTOS.getMovementCategoryId(), wallet);
+            movementService.registerMovement(
+                    BigDecimal.TEN, "Aporte", MovementType.RETIRADA, INVESTIMENTOS.getMovementCategoryId(), wallet);
+
+            verify(movementRepository, times(2)).save(any(Movement.class));
         }
     }
 
@@ -114,7 +176,8 @@ class MovementServiceTest {
         @DisplayName("Sem datas, deve devolver o histórico completo do usuário")
         void shouldReturnFullHistoryWhenNoDatesAreGiven() {
             Movement movement = Movement.builder().movementId(1L).build();
-            MovementResponse dto = new MovementResponse(1L, BigDecimal.TEN, null, MovementType.ENTRADA, MovementCategory.SALARIO);
+            MovementResponse dto = new MovementResponse(
+                    1L, BigDecimal.TEN, null, MovementType.ENTRADA, responseOf(SALARIO), "Salário de novembro");
 
             when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
             when(movementRepository.findAllMovementsByUser(USER_ID, PAGEABLE))
@@ -198,8 +261,10 @@ class MovementServiceTest {
         void shouldMapEveryMovementOfThePage() {
             Movement first = Movement.builder().movementId(1L).build();
             Movement second = Movement.builder().movementId(2L).build();
-            MovementResponse firstDto = new MovementResponse(1L, BigDecimal.ONE, null, MovementType.ENTRADA, MovementCategory.SALARIO);
-            MovementResponse secondDto = new MovementResponse(2L, BigDecimal.TWO, null, MovementType.RETIRADA, MovementCategory.LAZER);
+            MovementResponse firstDto = new MovementResponse(
+                    1L, BigDecimal.ONE, null, MovementType.ENTRADA, responseOf(SALARIO), "Salário");
+            MovementResponse secondDto = new MovementResponse(
+                    2L, BigDecimal.TWO, null, MovementType.RETIRADA, responseOf(LAZER), "Cinema");
 
             when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
             when(movementRepository.findMovementsByDate(any(), any(), any(), any()))
@@ -228,7 +293,7 @@ class MovementServiceTest {
                     LocalDate.of(2026, 11, 18), LocalDate.of(2026, 11, 17)))
                     .isInstanceOf(IllegalArgumentException.class);
 
-            verifyNoInteractions(movementRepository, walletService);
+            verifyNoInteractions(movementRepository);
         }
 
         @Test
@@ -236,7 +301,6 @@ class MovementServiceTest {
         void shouldQueryHalfOpenInterval() {
             when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
             when(movementRepository.totalByCategory(any(), any(), any())).thenReturn(List.of());
-            when(walletService.getUserBalance()).thenReturn(new BalanceResponse(BigDecimal.ZERO));
 
             movementService.analyzeMovementsByMonth(START, END);
 
@@ -251,24 +315,40 @@ class MovementServiceTest {
         void shouldCalculateTotalsAndPercentagesByType() {
             when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
             when(movementRepository.totalByCategory(any(), any(), any())).thenReturn(List.of(
-                    new TotalByCategory(MovementCategory.SALARIO, MovementType.ENTRADA, new BigDecimal("3000.00")),
-                    new TotalByCategory(MovementCategory.RENDIMENTOS, MovementType.ENTRADA, new BigDecimal("1000.00")),
-                    new TotalByCategory(MovementCategory.MERCADO, MovementType.RETIRADA, new BigDecimal("600.00")),
-                    new TotalByCategory(MovementCategory.LAZER, MovementType.RETIRADA, new BigDecimal("400.00"))
+                    new TotalByCategory(responseOf(SALARIO), MovementType.ENTRADA, new BigDecimal("3000.00")),
+                    new TotalByCategory(responseOf(RENDIMENTOS), MovementType.ENTRADA, new BigDecimal("1000.00")),
+                    new TotalByCategory(responseOf(MERCADO), MovementType.RETIRADA, new BigDecimal("600.00")),
+                    new TotalByCategory(responseOf(LAZER), MovementType.RETIRADA, new BigDecimal("400.00"))
             ));
-            when(walletService.getUserBalance()).thenReturn(new BalanceResponse(new BigDecimal("3000.00")));
 
             AnalysisMovementCategory analysis = movementService.analyzeMovementsByMonth(START, END);
 
             assertThat(analysis.totalAmount()).isEqualByComparingTo("5000.00");
             assertThat(analysis.income()).isEqualByComparingTo("4000.00");
             assertThat(analysis.withdrawal()).isEqualByComparingTo("1000.00");
-            assertThat(analysis.currentBalance()).isEqualByComparingTo("3000.00");
 
-            assertThat(percentageOf(analysis, MovementCategory.SALARIO)).isEqualByComparingTo("75.00");
-            assertThat(percentageOf(analysis, MovementCategory.RENDIMENTOS)).isEqualByComparingTo("25.00");
-            assertThat(percentageOf(analysis, MovementCategory.MERCADO)).isEqualByComparingTo("60.00");
-            assertThat(percentageOf(analysis, MovementCategory.LAZER)).isEqualByComparingTo("40.00");
+            assertThat(percentageOf(analysis, SALARIO)).isEqualByComparingTo("75.00");
+            assertThat(percentageOf(analysis, RENDIMENTOS)).isEqualByComparingTo("25.00");
+            assertThat(percentageOf(analysis, MERCADO)).isEqualByComparingTo("60.00");
+            assertThat(percentageOf(analysis, LAZER)).isEqualByComparingTo("40.00");
+        }
+
+        @Test
+        @DisplayName("Deve repassar no detalhamento a categoria e o tipo vindos da consulta, na mesma ordem")
+        void shouldKeepCategoryAndTypeOfEachTotal() {
+            when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
+            when(movementRepository.totalByCategory(any(), any(), any())).thenReturn(List.of(
+                    new TotalByCategory(responseOf(MERCADO), MovementType.RETIRADA, new BigDecimal("600.00")),
+                    new TotalByCategory(responseOf(SALARIO), MovementType.ENTRADA, new BigDecimal("3000.00"))
+            ));
+
+            AnalysisMovementCategory analysis = movementService.analyzeMovementsByMonth(START, END);
+
+            assertThat(analysis.categoryBreakdown())
+                    .extracting(PercentageMovementCategory::movementCategory, PercentageMovementCategory::movementType)
+                    .containsExactly(
+                            tuple(responseOf(MERCADO), MovementType.RETIRADA),
+                            tuple(responseOf(SALARIO), MovementType.ENTRADA));
         }
 
         @Test
@@ -276,30 +356,27 @@ class MovementServiceTest {
         void shouldRoundPercentageHalfUp() {
             when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
             when(movementRepository.totalByCategory(any(), any(), any())).thenReturn(List.of(
-                    new TotalByCategory(MovementCategory.MERCADO, MovementType.RETIRADA, new BigDecimal("200.00")),
-                    new TotalByCategory(MovementCategory.LAZER, MovementType.RETIRADA, new BigDecimal("100.00"))
+                    new TotalByCategory(responseOf(MERCADO), MovementType.RETIRADA, new BigDecimal("200.00")),
+                    new TotalByCategory(responseOf(LAZER), MovementType.RETIRADA, new BigDecimal("100.00"))
             ));
-            when(walletService.getUserBalance()).thenReturn(new BalanceResponse(BigDecimal.ZERO));
 
             AnalysisMovementCategory analysis = movementService.analyzeMovementsByMonth(START, END);
 
-            assertThat(percentageOf(analysis, MovementCategory.MERCADO)).isEqualTo(new BigDecimal("66.67"));
-            assertThat(percentageOf(analysis, MovementCategory.LAZER)).isEqualTo(new BigDecimal("33.33"));
+            assertThat(percentageOf(analysis, MERCADO)).isEqualTo(new BigDecimal("66.67"));
+            assertThat(percentageOf(analysis, LAZER)).isEqualTo(new BigDecimal("33.33"));
         }
 
         @Test
-        @DisplayName("Sem movimentações no período, deve devolver totais zerados e o saldo atual")
+        @DisplayName("Sem movimentações no período, deve devolver totais zerados e detalhamento vazio")
         void shouldReturnZeroTotalsWhenThereAreNoMovements() {
             when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
             when(movementRepository.totalByCategory(any(), any(), any())).thenReturn(List.of());
-            when(walletService.getUserBalance()).thenReturn(new BalanceResponse(new BigDecimal("250.00")));
 
             AnalysisMovementCategory analysis = movementService.analyzeMovementsByMonth(START, END);
 
             assertThat(analysis.totalAmount()).isEqualByComparingTo("0");
             assertThat(analysis.income()).isEqualByComparingTo("0");
             assertThat(analysis.withdrawal()).isEqualByComparingTo("0");
-            assertThat(analysis.currentBalance()).isEqualByComparingTo("250.00");
             assertThat(analysis.categoryBreakdown()).isEmpty();
         }
 
@@ -308,21 +385,22 @@ class MovementServiceTest {
         void shouldNotDivideByZeroWhenTypeTotalIsZero() {
             when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
             when(movementRepository.totalByCategory(any(), any(), any())).thenReturn(List.of(
-                    new TotalByCategory(MovementCategory.SALARIO, MovementType.ENTRADA, BigDecimal.ZERO)
+                    new TotalByCategory(responseOf(SALARIO), MovementType.ENTRADA, BigDecimal.ZERO)
             ));
-            when(walletService.getUserBalance()).thenReturn(new BalanceResponse(BigDecimal.ZERO));
 
             AnalysisMovementCategory analysis = movementService.analyzeMovementsByMonth(START, END);
 
-            assertThat(percentageOf(analysis, MovementCategory.SALARIO)).isEqualByComparingTo("0");
+            assertThat(percentageOf(analysis, SALARIO)).isEqualByComparingTo("0");
         }
 
         private BigDecimal percentageOf(AnalysisMovementCategory analysis, MovementCategory category) {
             return analysis.categoryBreakdown().stream()
-                    .filter(item -> item.category() == category)
+                    .filter(item -> Objects.equals(
+                            item.movementCategory().movementCategoryId(), category.getMovementCategoryId()))
                     .map(PercentageMovementCategory::percentage)
                     .findFirst()
-                    .orElseThrow(() -> new AssertionError("Categoria " + category + " não encontrada na análise"));
+                    .orElseThrow(() -> new AssertionError(
+                            "Categoria " + category.getName() + " não encontrada na análise"));
         }
     }
 }
