@@ -14,7 +14,5 @@ export interface AnaliseMensal {
   totalAmount: number;
   income: number;
   withdrawal: number;
-  /** null quando o usuário ainda não criou a carteira. */
-  currentBalance: number | null;
   categoryBreakdown: CategoriaAnalise[];
 }

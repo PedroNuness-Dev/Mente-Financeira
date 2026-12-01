@@ -9,6 +9,7 @@ import { AnaliseMensal } from '../../interfaces/movimentacao/AnaliseMensal';
 
 const API = 'http://localhost:8080/api/user/wallet/movements';
 const URL_CHECK = 'http://localhost:8080/api/user/wallet/check';
+const URL_SALDO = 'http://localhost:8080/api/user/wallet/balance';
 
 describe('HomeComponent', () => {
   let component: HomeComponent;
@@ -30,7 +31,6 @@ describe('HomeComponent', () => {
     totalAmount: 0,
     income: 0,
     withdrawal: 0,
-    currentBalance: 0,
     categoryBreakdown: [],
     ...parcial,
   });
@@ -53,13 +53,17 @@ describe('HomeComponent', () => {
     httpMock.verify();
   });
 
-  const responderCheck = (haveWallet: boolean) => httpMock.expectOne(URL_CHECK).flush({ haveWallet });
+  /** Responde as duas consultas da carteira feitas junto com a análise: se ela existe e o saldo atual. */
+  const responderCarteira = (haveWallet: boolean, balance: number | null) => {
+    httpMock.expectOne(URL_CHECK).flush({ haveWallet });
+    httpMock.expectOne(URL_SALDO).flush({ balance });
+  };
 
   it('busca o resumo do mês atual e calcula o resultado (entradas − saídas)', async () => {
     expect(component.estado()).toBe('carregando');
 
-    responderCheck(true);
-    httpMock.expectOne(urlAnalise).flush(analise({ income: 3000, withdrawal: 1200, currentBalance: 5800 }));
+    responderCarteira(true, 5800);
+    httpMock.expectOne(urlAnalise).flush(analise({ income: 3000, withdrawal: 1200 }));
     httpMock.expectOne((req) => req.url === API && req.params.get('size') === '5').flush({ content: [] });
     await fixture.whenStable();
 
@@ -71,8 +75,8 @@ describe('HomeComponent', () => {
   });
 
   it('formata as últimas movimentações que chegam com data ISO', async () => {
-    responderCheck(true);
-    httpMock.expectOne(urlAnalise).flush(analise({ currentBalance: 100 }));
+    responderCarteira(true, 100);
+    httpMock.expectOne(urlAnalise).flush(analise({}));
     httpMock.expectOne((req) => req.url === API).flush({
       content: [
         {
@@ -94,12 +98,11 @@ describe('HomeComponent', () => {
   });
 
   it('ordena as saídas por categoria, da maior para a menor, ignorando entradas', async () => {
-    responderCheck(true);
+    responderCarteira(true, 700);
     httpMock.expectOne(urlAnalise).flush(
       analise({
         income: 1000,
         withdrawal: 300,
-        currentBalance: 700,
         categoryBreakdown: [
           { category: 'LAZER', movementType: 'RETIRADA', totalAmount: 100, percentage: 33.33 },
           { category: 'SALARIO', movementType: 'ENTRADA', totalAmount: 1000, percentage: 100 },
@@ -115,8 +118,8 @@ describe('HomeComponent', () => {
   });
 
   it('sem entradas no mês, não calcula percentual gasto', async () => {
-    responderCheck(true);
-    httpMock.expectOne(urlAnalise).flush(analise({ withdrawal: 50, currentBalance: 100 }));
+    responderCarteira(true, 100);
+    httpMock.expectOne(urlAnalise).flush(analise({ withdrawal: 50 }));
     httpMock.expectOne((req) => req.url === API).flush({ content: [] });
     await fixture.whenStable();
 
@@ -125,8 +128,8 @@ describe('HomeComponent', () => {
   });
 
   it('sem carteira, não busca movimentações e abre a configuração inicial', async () => {
-    responderCheck(false);
-    httpMock.expectOne(urlAnalise).flush(analise({ currentBalance: null }));
+    responderCarteira(false, null);
+    httpMock.expectOne(urlAnalise).flush(analise({}));
     await fixture.whenStable();
 
     httpMock.expectNone((req) => req.url === API);
@@ -135,8 +138,8 @@ describe('HomeComponent', () => {
   });
 
   it('se as últimas movimentações falharem, o resto do painel continua de pé', async () => {
-    responderCheck(true);
-    httpMock.expectOne(urlAnalise).flush(analise({ currentBalance: 10 }));
+    responderCarteira(true, 10);
+    httpMock.expectOne(urlAnalise).flush(analise({}));
     httpMock.expectOne((req) => req.url === API).flush(null, { status: 500, statusText: 'Erro' });
     await fixture.whenStable();
 
@@ -145,7 +148,7 @@ describe('HomeComponent', () => {
   });
 
   it('mostra o estado de erro quando o resumo falha', async () => {
-    responderCheck(true);
+    responderCarteira(true, 0);
     httpMock.expectOne(urlAnalise).flush(null, { status: 500, statusText: 'Erro' });
     await fixture.whenStable();
 
@@ -153,8 +156,8 @@ describe('HomeComponent', () => {
   });
 
   it('compara as saídas com o mês anterior', async () => {
-    responderCheck(true);
-    httpMock.expectOne(urlAnalise).flush(analise({ income: 1000, withdrawal: 600, currentBalance: 400 }));
+    responderCarteira(true, 400);
+    httpMock.expectOne(urlAnalise).flush(analise({ income: 1000, withdrawal: 600 }));
     httpMock.expectOne((req) => req.url === API).flush({ content: [] });
     httpMock.expectOne(urlAnterior).flush(analise({ income: 1000, withdrawal: 400 }));
     await fixture.whenStable();
@@ -163,8 +166,8 @@ describe('HomeComponent', () => {
   });
 
   it('se o mês anterior falhar, o comparativo fica sem base', async () => {
-    responderCheck(true);
-    httpMock.expectOne(urlAnalise).flush(analise({ income: 100, currentBalance: 100 }));
+    responderCarteira(true, 100);
+    httpMock.expectOne(urlAnalise).flush(analise({ income: 100 }));
     httpMock.expectOne((req) => req.url === API).flush({ content: [] });
     httpMock.expectOne(urlAnterior).flush(null, { status: 500, statusText: 'Erro' });
     await fixture.whenStable();

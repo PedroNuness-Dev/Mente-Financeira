@@ -41,6 +41,8 @@ export class HomeComponent implements OnInit {
   readonly usuario = this.usuarioService.usuario;
   readonly estado = signal<Estado>('carregando');
   readonly analise = signal<AnaliseMensal | null>(null);
+  /** Saldo atual da carteira (GET /api/user/wallet/balance); null = ainda não há carteira. */
+  readonly saldoCarteira = signal<number | null>(null);
   /** null = não foi possível carregar (a seção mostra um aviso em vez de quebrar a tela). */
   readonly ultimas = signal<Movimentacao[] | null>([]);
   /** Resumo do mês anterior, para comparar. null = sem dados (ou falhou). */
@@ -55,7 +57,7 @@ export class HomeComponent implements OnInit {
   readonly nomeMesAnterior = this.mesAnterior.toLocaleDateString('pt-BR', { month: 'long' });
   readonly nomeMes = this.hoje.toLocaleDateString('pt-BR', { month: 'long' });
 
-  readonly saldo = computed(() => this.analise()?.currentBalance ?? 0);
+  readonly saldo = computed(() => this.saldoCarteira() ?? 0);
   readonly entradas = computed(() => this.analise()?.income ?? 0);
   readonly saidas = computed(() => this.analise()?.withdrawal ?? 0);
   /** Resultado líquido do mês: o que entrou menos o que saiu. */
@@ -166,10 +168,12 @@ export class HomeComponent implements OnInit {
 
     forkJoin({
       check: this.carteiraService.verificarCarteira(),
+      saldo: this.carteiraService.buscarSaldo(),
       analise: this.movimentacaoService.analisarMes(this.hoje.getMonth() + 1, this.hoje.getFullYear()),
     }).subscribe({
-      next: ({ check, analise }) => {
+      next: ({ check, saldo, analise }) => {
         this.temCarteira.set(check.haveWallet);
+        this.saldoCarteira.set(saldo.balance);
         this.analise.set(analise);
         this.estado.set('pronto');
         if (check.haveWallet) {

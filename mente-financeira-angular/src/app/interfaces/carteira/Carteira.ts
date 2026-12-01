@@ -12,6 +12,11 @@ export interface CarteiraResponse {
   movement: Movimentacao;
 }
 
+/** BalanceResponse do backend (GET /api/user/wallet/balance). null quando ainda não há carteira. */
+export interface SaldoResponse {
+  balance: number | null;
+}
+
 /** WalletCheckRequest do backend. */
 export interface CarteiraCheck {
   haveWallet: boolean;

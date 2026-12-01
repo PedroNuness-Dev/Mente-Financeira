@@ -296,7 +296,7 @@
 @if (tipoMovimentacao(); as tipo) {
   <app-nova-movimentacao-component
     [tipo]="tipo"
-    [saldoAtual]="analise()?.currentBalance ?? null"
+    [saldoAtual]="saldoCarteira()"
     (concluido)="aoRegistrarMovimentacao()"
     (fechado)="tipoMovimentacao.set(null)"
   />
