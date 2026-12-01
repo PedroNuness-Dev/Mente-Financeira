@@ -84,7 +84,8 @@ describe('HomeComponent', () => {
           movedAmount: 50,
           executionDate: '2026-11-14T13:20:05.123456',
           movementType: 'RETIRADA',
-          movementCategory: 'MERCADO',
+          movementCategory: { movementCategoryId: 5, name: 'Mercado', movementType: 'RETIRADA' },
+          description: 'feira',
         },
       ],
     });
@@ -104,9 +105,9 @@ describe('HomeComponent', () => {
         income: 1000,
         withdrawal: 300,
         categoryBreakdown: [
-          { category: 'LAZER', movementType: 'RETIRADA', totalAmount: 100, percentage: 33.33 },
-          { category: 'SALARIO', movementType: 'ENTRADA', totalAmount: 1000, percentage: 100 },
-          { category: 'MERCADO', movementType: 'RETIRADA', totalAmount: 200, percentage: 66.67 },
+          { movementCategory: { movementCategoryId: 11, name: 'Lazer', movementType: 'RETIRADA' }, movementType: 'RETIRADA', totalAmount: 100, percentage: 33.33 },
+          { movementCategory: { movementCategoryId: 1, name: 'Salário', movementType: 'ENTRADA' }, movementType: 'ENTRADA', totalAmount: 1000, percentage: 100 },
+          { movementCategory: { movementCategoryId: 5, name: 'Mercado', movementType: 'RETIRADA' }, movementType: 'RETIRADA', totalAmount: 200, percentage: 66.67 },
         ],
       }),
     );

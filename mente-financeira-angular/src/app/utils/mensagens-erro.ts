@@ -24,14 +24,15 @@ export function mensagemErroCadastro(erro: HttpErrorResponse): string {
 
 export function mensagemErroCarteira(erro: HttpErrorResponse): string {
   if (erro.status === 0) return SEM_CONEXAO;
-  if (erro.status === 400) return 'Valor inválido. O saldo inicial precisa ser de pelo menos R$ 1,00.';
+  if (erro.status === 400) return 'Valor inválido. O saldo inicial precisa ser de pelo menos R$ 0,01.';
   if (erro.status === 409) return 'Sua carteira já foi configurada. Atualize a página para ver seu painel.';
   return 'Algo deu errado ao criar sua carteira. Tente novamente em instantes.';
 }
 
 export function mensagemErroMovimentacao(erro: HttpErrorResponse): string {
   if (erro.status === 0) return SEM_CONEXAO;
-  if (erro.status === 400) return 'Confira os dados: o valor mínimo é R$ 1,00 e a descrição é obrigatória.';
-  if (erro.status === 404) return 'Você ainda não tem uma carteira. Configure-a na visão geral.';
+  if (erro.status === 400) return 'Confira os dados: o valor mínimo é R$ 0,01, a categoria e a descrição são obrigatórias.';
+  // 404: sem carteira ou categoria que não existe mais
+  if (erro.status === 404) return 'Não encontramos sua carteira ou essa categoria. Atualize a página e tente de novo.';
   return 'Algo deu errado ao registrar a movimentação. Tente novamente em instantes.';
 }

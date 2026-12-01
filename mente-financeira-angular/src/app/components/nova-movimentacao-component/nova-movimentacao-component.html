@@ -71,9 +71,9 @@
 
         <p id="valor-ajuda" class="ajuda" [class.ajuda--erro]="mostrarErroValor()" aria-live="polite">
           @if (mostrarErroValor()) {
-            Informe um valor de pelo menos R$ 1,00.
+            Informe um valor acima de zero.
           } @else {
-            Digite só os números ou use os atalhos. Mínimo de R$ 1,00.
+            Digite só os números ou use os atalhos.
           }
         </p>
       </div>
@@ -156,7 +156,20 @@
               </span>
             </label>
           } @empty {
-            <p class="opcoes__vazio">Nenhuma categoria com “{{ busca() }}”.</p>
+            @switch (estadoCategorias()) {
+              @case ('carregando') {
+                <p class="opcoes__vazio" role="status">Carregando categorias...</p>
+              }
+              @case ('erro') {
+                <p class="opcoes__vazio" role="alert">
+                  Não foi possível carregar as categorias.
+                  <button type="button" class="mf-link" (click)="carregarCategorias()">Tentar de novo</button>
+                </p>
+              }
+              @default {
+                <p class="opcoes__vazio">Nenhuma categoria com “{{ busca() }}”.</p>
+              }
+            }
           }
         </div>
         @if (campoInvalido('categoria')) {

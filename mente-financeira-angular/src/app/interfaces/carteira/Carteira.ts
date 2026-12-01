@@ -1,8 +1,9 @@
 import { Movimentacao } from '../movimentacao/Movimentacao';
 
-/** WalletRequestDTO do backend. */
+/** WalletRegisterRequest do backend: o saldo inicial vira um depósito na categoria informada. */
 export interface CarteiraRequest {
   initialBalance: number;
+  initialMovementCategoryId: number;
 }
 
 /** WalletResponseDTO do backend. */
@@ -25,13 +26,15 @@ export interface CarteiraCheck {
 /** WalletDepositRequest do backend. */
 export interface DepositoRequest {
   depositAmount: number;
-  movementCategory: string;
+  /** Id da categoria (GET /api/movements/categories). */
+  movementCategory: number;
   description: string;
 }
 
 /** WalletWithdrawalRequest do backend. */
 export interface RetiradaRequest {
   withdrawalAmount: number;
-  movementCategory: string;
+  /** Id da categoria (GET /api/movements/categories). */
+  movementCategory: number;
   description: string;
 }

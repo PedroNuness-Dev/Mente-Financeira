@@ -12,7 +12,6 @@ import { OnboardingComponent } from '../onboarding-component/onboarding-componen
 import { ContagemMoedaDirective } from '../../directives/contagem-moeda.directive';
 import { formatarMoeda } from '../../utils/formatar-moeda';
 import { formatarDataCurta, formatarDataPorExtenso } from '../../utils/formatar-data';
-import { rotuloCategoria } from '../../utils/categorias';
 
 type Estado = 'carregando' | 'erro' | 'pronto';
 
@@ -116,7 +115,7 @@ export class HomeComponent implements OnInit {
       .sort((a, b) => b.totalAmount - a.totalAmount)
       .slice(0, MAX_CATEGORIAS)
       .map((item) => ({
-        nome: rotuloCategoria(item.category),
+        nome: item.movementCategory.name,
         valor: formatarMoeda(item.totalAmount),
         percentual: Math.round(item.percentage),
       })),
@@ -128,7 +127,7 @@ export class HomeComponent implements OnInit {
       return {
         id: mov.movementId,
         entrada,
-        categoria: rotuloCategoria(mov.movementCategory),
+        categoria: mov.movementCategory.name,
         data: formatarDataCurta(mov.executionDate),
         valor: `${entrada ? '+' : '−'} ${formatarMoeda(mov.movedAmount)}`,
       };

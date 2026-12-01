@@ -1,8 +1,9 @@
+import { Categoria } from './Categoria';
 import { TipoMovimentacao } from './Movimentacao';
 
 /** PercentageMovementCategory do backend. */
 export interface CategoriaAnalise {
-  category: string;
+  movementCategory: Categoria;
   movementType: TipoMovimentacao;
   totalAmount: number;
   /** Percentual dentro do próprio tipo (entradas ou saídas), de 0 a 100. */

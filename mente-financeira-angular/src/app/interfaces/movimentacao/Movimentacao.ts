@@ -1,3 +1,5 @@
+import { Categoria } from './Categoria';
+
 export type TipoMovimentacao = 'ENTRADA' | 'RETIRADA';
 
 /** MovementResponse do backend. */
@@ -7,7 +9,8 @@ export interface Movimentacao {
   /** ISO local, por exemplo "2026-11-14T13:20:05.123456" (ler com `lerDataHora`). */
   executionDate: string;
   movementType: TipoMovimentacao;
-  movementCategory: string;
+  movementCategory: Categoria;
+  description: string;
 }
 
 /** Só o que usamos da página do Spring (o restante do envelope varia entre versões). */

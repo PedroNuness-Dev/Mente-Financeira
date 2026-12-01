@@ -3,23 +3,45 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { vi } from 'vitest';
 import { NovaMovimentacaoComponent } from './nova-movimentacao-component';
+import { Categoria } from '../../interfaces/movimentacao/Categoria';
+import { TipoMovimentacao } from '../../interfaces/movimentacao/Movimentacao';
 
 const API = 'http://localhost:8080/api/user/wallet';
+const API_CATEGORIAS = 'http://localhost:8080/api/movements/categories';
+
+/** Como o backend devolve: as do tipo mais as que valem para os dois (movementType null). */
+const CATEGORIAS: Record<TipoMovimentacao, Categoria[]> = {
+  ENTRADA: [
+    { movementCategoryId: 3, name: 'Depósito', movementType: 'ENTRADA' },
+    { movementCategoryId: 16, name: 'Presentes', movementType: null },
+    { movementCategoryId: 1, name: 'Salário', movementType: 'ENTRADA' },
+  ],
+  RETIRADA: [
+    { movementCategoryId: 5, name: 'Mercado', movementType: 'RETIRADA' },
+    { movementCategoryId: 16, name: 'Presentes', movementType: null },
+    { movementCategoryId: 9, name: 'Saúde', movementType: 'RETIRADA' },
+  ],
+};
 
 describe('NovaMovimentacaoComponent', () => {
   let fixture: ComponentFixture<NovaMovimentacaoComponent>;
   let component: NovaMovimentacaoComponent;
   let httpMock: HttpTestingController;
 
-  async function criar(tipo: 'ENTRADA' | 'RETIRADA', saldo: number | null = null) {
+  const pedidoCategorias = (tipo: TipoMovimentacao) =>
+    httpMock.expectOne((req) => req.url === API_CATEGORIAS && req.params.get('type') === tipo);
+
+  /** Cria o diálogo e responde a busca de categorias (a menos que o teste queira controlar isso). */
+  async function criar(tipo: TipoMovimentacao, saldo: number | null = null, responderCategorias = true) {
     fixture = TestBed.createComponent(NovaMovimentacaoComponent);
     fixture.componentRef.setInput('tipo', tipo);
     fixture.componentRef.setInput('saldoAtual', saldo);
     component = fixture.componentInstance;
     await fixture.whenStable();
+    if (responderCategorias) pedidoCategorias(tipo).flush(CATEGORIAS[tipo]);
   }
 
-  function preencher(centavos: number, categoria: string, descricao: string) {
+  function preencher(centavos: number, categoria: number, descricao: string) {
     component.centavos.set(centavos);
     component.form.setValue({ categoria, descricao });
   }
@@ -42,14 +64,33 @@ describe('NovaMovimentacaoComponent', () => {
     expect(component.entrada()).toBe(true);
   });
 
-  it('envia o depósito com o valor em reais e a descrição sem espaços nas pontas', async () => {
+  it('busca as categorias do tipo no backend e monta nome e ícone', async () => {
     await criar('ENTRADA');
-    preencher(150050, 'SALARIO', '  salário  ');
+
+    expect(component.estadoCategorias()).toBe('pronto');
+    expect(component.categorias().map((c) => c.rotulo)).toEqual(['Depósito', 'Presentes', 'Salário']);
+    expect(component.categorias()[0].icone.length).toBeGreaterThan(0);
+  });
+
+  it('mostra o erro das categorias e permite tentar de novo', async () => {
+    await criar('RETIRADA', null, false);
+    pedidoCategorias('RETIRADA').flush(null, { status: 500, statusText: 'Server Error' });
+    expect(component.estadoCategorias()).toBe('erro');
+
+    component.carregarCategorias();
+    pedidoCategorias('RETIRADA').flush(CATEGORIAS.RETIRADA);
+    expect(component.estadoCategorias()).toBe('pronto');
+    expect(component.categorias()).toHaveLength(3);
+  });
+
+  it('envia o depósito com o id da categoria, o valor em reais e a descrição sem espaços nas pontas', async () => {
+    await criar('ENTRADA');
+    preencher(150050, 1, '  salário  ');
     component.salvar();
 
     const req = httpMock.expectOne(`${API}/deposit`);
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ depositAmount: 1500.5, movementCategory: 'SALARIO', description: 'salário' });
+    expect(req.request.body).toEqual({ depositAmount: 1500.5, movementCategory: 1, description: 'salário' });
   });
 
   it('envia a retirada para /withdraw e avisa o pai ao concluir', async () => {
@@ -57,25 +98,37 @@ describe('NovaMovimentacaoComponent', () => {
     vi.useFakeTimers();
     const concluido = vi.fn();
     component.concluido.subscribe(concluido);
-    preencher(2000, 'MERCADO', 'feira');
+    preencher(2000, 5, 'feira');
     component.salvar();
 
     const req = httpMock.expectOne(`${API}/withdraw`);
-    expect(req.request.body).toEqual({ withdrawalAmount: 20, movementCategory: 'MERCADO', description: 'feira' });
+    expect(req.request.body).toEqual({ withdrawalAmount: 20, movementCategory: 5, description: 'feira' });
     req.flush({ id: 1, balance: 980, movement: null });
     vi.runAllTimers();
     expect(concluido).toHaveBeenCalled();
   });
 
-  it('não envia com valor abaixo de R$ 1,00 ou sem descrição', async () => {
-    await criar('RETIRADA');
-    preencher(50, 'MERCADO', 'feira');
-    component.salvar();
-    preencher(500, 'MERCADO', '   ');
+  it('aceita a partir de R$ 0,01, como o backend', async () => {
+    await criar('ENTRADA');
+    preencher(1, 3, 'troco');
     component.salvar();
 
-    httpMock.expectNone(() => true);
-    expect(component.mostrarErroValor()).toBe(false);
+    expect(httpMock.expectOne(`${API}/deposit`).request.body.depositAmount).toBe(0.01);
+  });
+
+  it('não envia com valor zero, sem categoria ou sem descrição', async () => {
+    await criar('RETIRADA');
+    preencher(0, 5, 'feira');
+    component.salvar();
+    expect(component.mostrarErroValor()).toBe(true);
+
+    component.centavos.set(500);
+    component.form.setValue({ categoria: null, descricao: 'feira' });
+    component.salvar();
+    preencher(500, 5, '   ');
+    component.salvar();
+
+    httpMock.expectNone(`${API}/withdraw`);
     expect(component.campoInvalido('descricao')).toBe(true);
   });
 
@@ -102,16 +155,9 @@ describe('NovaMovimentacaoComponent', () => {
   it('filtra as categorias pelo nome, ignorando acentos e maiúsculas', async () => {
     await criar('RETIRADA');
     component.busca.set('SAUDE');
-    expect(component.categoriasFiltradas().map((c) => c.valor)).toEqual(['SAUDE']);
+    expect(component.categoriasFiltradas().map((c) => c.valor)).toEqual([9]);
     component.busca.set('xyz');
     expect(component.categoriasFiltradas()).toEqual([]);
-  });
-
-  it('oferece só as categorias do próprio tipo', async () => {
-    await criar('ENTRADA');
-    const valores = component.categorias().map((c) => c.valor);
-    expect(valores).toContain('SALARIO');
-    expect(valores).not.toContain('MERCADO');
   });
 
   it('os atalhos somam ao valor e o botão de zerar limpa', async () => {
@@ -130,11 +176,15 @@ describe('NovaMovimentacaoComponent', () => {
 
     fixture.componentRef.setInput('tipo', 'RETIRADA');
     expect(component.saldoDepois()).toBe(74.5);
+
+    // Trocar o tipo busca as categorias do novo tipo
+    await fixture.whenStable();
+    pedidoCategorias('RETIRADA').flush(CATEGORIAS.RETIRADA);
   });
 
   it('mostra a categoria escolhida no resumo', async () => {
     await criar('RETIRADA');
-    component.form.controls.categoria.setValue('SAUDE');
+    component.form.controls.categoria.setValue(9);
     expect(component.categoriaSelecionada()?.rotulo).toBe('Saúde');
   });
 
@@ -149,7 +199,7 @@ describe('NovaMovimentacaoComponent', () => {
 
   it('mostra a mensagem de erro quando o backend recusa', async () => {
     await criar('ENTRADA');
-    preencher(1000, 'SALARIO', 'salário');
+    preencher(1000, 1, 'salário');
     component.salvar();
     httpMock.expectOne(`${API}/deposit`).flush(null, { status: 404, statusText: 'Not Found' });
 

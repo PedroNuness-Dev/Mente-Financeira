@@ -333,6 +333,8 @@
 
 /* ---------- Link com sublinhado animado ---------- */
 .mf-link {
+  padding: 0;
+  border: 0; /* também serve em <button> */
   color: var(--link);
   font-size: 0.8rem;
   font-weight: 700;

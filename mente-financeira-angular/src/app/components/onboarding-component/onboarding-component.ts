@@ -11,13 +11,19 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { map, switchMap } from 'rxjs';
 import { CarteiraService } from '../../services/carteira/carteira-service';
+import { CategoriaService } from '../../services/categoria/categoria-service';
+import { escolherCategoriaInicial } from '../../utils/categorias';
 import { CarteiraResponse } from '../../interfaces/carteira/Carteira';
 import { mensagemErroCarteira } from '../../utils/mensagens-erro';
 import { centavosParaTexto, extrairCentavos } from '../../utils/moeda';
 
-/** O backend exige saldo inicial de pelo menos R$ 1,00 (WalletRequestDTO: @Min(1)). */
-export const SALDO_MINIMO_CENTAVOS = 100;
+/** Mesmo mínimo das movimentações (R$ 0,01): o saldo inicial vira o primeiro depósito da carteira. */
+export const SALDO_MINIMO_CENTAVOS = 1;
+
+/** Quando o backend não devolve nenhuma categoria de entrada para o depósito inicial. */
+export const ERRO_SEM_CATEGORIA = 'Não encontramos a categoria do depósito inicial. Tente novamente em instantes.';
 
 /** Duração da animação de saída do diálogo (ver .onboarding--fechando no SCSS). */
 export const TEMPO_FECHAR_MS = 200;
@@ -55,6 +61,7 @@ const DICAS = [
 })
 export class OnboardingComponent {
   private readonly carteiraService = inject(CarteiraService);
+  private readonly categoriaService = inject(CategoriaService);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private readonly campoSaldo = viewChild<ElementRef<HTMLInputElement>>('campoSaldo');
   private timerFechar: ReturnType<typeof setTimeout> | null = null;
@@ -142,20 +149,32 @@ export class OnboardingComponent {
     }
 
     this.enviando.set(true);
-    this.carteiraService.criarCarteira(this.centavos() / 100).subscribe({
-      next: (carteira) => {
-        this.enviando.set(false);
-        this.comemorando.set(true);
-        this.timerFechar = setTimeout(
-          () => this.encerrar(() => this.concluido.emit(carteira)),
-          TEMPO_COMEMORACAO_MS,
-        );
-      },
-      error: (erro: HttpErrorResponse) => {
-        this.enviando.set(false);
-        this.erro.set(mensagemErroCarteira(erro));
-      },
-    });
+    const saldo = this.centavos() / 100;
+    // O saldo inicial é registrado como um depósito: usa a categoria "Depósito" do backend
+    this.categoriaService
+      .listar('ENTRADA')
+      .pipe(
+        map((categorias) => {
+          const categoria = escolherCategoriaInicial(categorias);
+          if (!categoria) throw new Error(ERRO_SEM_CATEGORIA);
+          return categoria.movementCategoryId;
+        }),
+        switchMap((categoriaId) => this.carteiraService.criarCarteira(saldo, categoriaId)),
+      )
+      .subscribe({
+        next: (carteira) => {
+          this.enviando.set(false);
+          this.comemorando.set(true);
+          this.timerFechar = setTimeout(
+            () => this.encerrar(() => this.concluido.emit(carteira)),
+            TEMPO_COMEMORACAO_MS,
+          );
+        },
+        error: (erro: unknown) => {
+          this.enviando.set(false);
+          this.erro.set(erro instanceof HttpErrorResponse ? mensagemErroCarteira(erro) : ERRO_SEM_CATEGORIA);
+        },
+      });
   }
 
   fechar(): void {

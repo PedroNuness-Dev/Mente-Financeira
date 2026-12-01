@@ -1,36 +1,18 @@
-/** Nome de exibição das categorias do backend (enum MovementCategory). */
-const ROTULOS: Record<string, string> = {
-  ALIMENTACAO: 'Alimentação',
-  MERCADO: 'Mercado',
-  TRANSPORTE: 'Transporte',
-  MORADIA: 'Moradia',
-  CONTAS_FIXAS: 'Contas fixas',
-  SAUDE: 'Saúde',
-  EDUCACAO: 'Educação',
-  LAZER: 'Lazer',
-  VESTUARIO: 'Vestuário',
-  ASSINATURAS: 'Assinaturas',
-  VIAGEM: 'Viagem',
-  PET: 'Pet',
-  PRESENTES: 'Presentes',
-  INVESTIMENTOS: 'Investimentos',
-  SALARIO: 'Salário',
-  RENDIMENTOS: 'Rendimentos',
-  TRANSFERENCIA: 'Transferência',
-  DEPOSITO: 'Depósito',
-  OUTROS: 'Outros',
-};
+import { Categoria } from '../interfaces/movimentacao/Categoria';
+import { normalizarTexto } from './texto';
 
-/** Categoria que o front ainda não conhece vira texto legível: CONTAS_NOVAS -> "Contas novas". */
-export function rotuloCategoria(categoria: string): string {
-  if (ROTULOS[categoria]) return ROTULOS[categoria];
-  const texto = categoria.replace(/_/g, ' ').toLowerCase();
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
+/** Nome da categoria usada no depósito inicial da carteira (semeada pela migration V3 do backend). */
+const NOME_CATEGORIA_INICIAL = 'deposito';
+
+/**
+ * Categoria do depósito inicial ao criar a carteira: "Depósito", se existir;
+ * senão a primeira só de entrada; senão a primeira da lista. null se a lista vier vazia.
+ */
+export function escolherCategoriaInicial(categorias: Categoria[]): Categoria | null {
+  return (
+    categorias.find((c) => normalizarTexto(c.name) === NOME_CATEGORIA_INICIAL) ??
+    categorias.find((c) => c.movementType === 'ENTRADA') ??
+    categorias[0] ??
+    null
+  );
 }
-
-/** Categorias oferecidas em cada tipo de movimentação (o backend aceita qualquer uma). */
-export const CATEGORIAS_ENTRADA = ['SALARIO', 'RENDIMENTOS', 'DEPOSITO', 'TRANSFERENCIA', 'INVESTIMENTOS', 'PRESENTES', 'OUTROS'];
-export const CATEGORIAS_SAIDA = [
-  'ALIMENTACAO', 'MERCADO', 'TRANSPORTE', 'MORADIA', 'CONTAS_FIXAS', 'SAUDE', 'EDUCACAO', 'LAZER',
-  'VESTUARIO', 'ASSINATURAS', 'VIAGEM', 'PET', 'PRESENTES', 'INVESTIMENTOS', 'TRANSFERENCIA', 'OUTROS',
-];

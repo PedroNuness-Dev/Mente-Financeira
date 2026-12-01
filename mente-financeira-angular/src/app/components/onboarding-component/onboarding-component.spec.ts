@@ -2,9 +2,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { OnboardingComponent, TEMPO_COMEMORACAO_MS, TEMPO_FECHAR_MS } from './onboarding-component';
+import { ERRO_SEM_CATEGORIA, OnboardingComponent, TEMPO_COMEMORACAO_MS, TEMPO_FECHAR_MS } from './onboarding-component';
+import { Categoria } from '../../interfaces/movimentacao/Categoria';
 
 const URL_CARTEIRA = 'http://localhost:8080/api/user/wallet';
+const URL_CATEGORIAS = 'http://localhost:8080/api/movements/categories';
+
+const CATEGORIAS_ENTRADA: Categoria[] = [
+  { movementCategoryId: 16, name: 'Presentes', movementType: null },
+  { movementCategoryId: 1, name: 'Salário', movementType: 'ENTRADA' },
+  { movementCategoryId: 3, name: 'Depósito', movementType: 'ENTRADA' },
+];
 
 describe('OnboardingComponent', () => {
   let component: OnboardingComponent;
@@ -17,6 +25,12 @@ describe('OnboardingComponent', () => {
     component.aoDigitarSaldo({ target: campo } as unknown as Event);
     return campo;
   };
+
+  /** Responde a lista de categorias de entrada (o depósito inicial precisa do id de uma delas). */
+  const responderCategorias = (lista: Categoria[] = CATEGORIAS_ENTRADA) =>
+    httpMock
+      .expectOne((req) => req.url === URL_CATEGORIAS && req.params.get('type') === 'ENTRADA')
+      .flush(lista);
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -55,17 +69,17 @@ describe('OnboardingComponent', () => {
     expect(campo.value).toBe('123,45');
   });
 
-  it('não envia saldo abaixo de R$ 1,00 e mostra o erro', () => {
-    digitar('99');
+  it('não envia saldo zerado e mostra o erro', () => {
+    digitar('0');
 
     component.salvar();
 
-    httpMock.expectNone(URL_CARTEIRA);
+    httpMock.expectNone(() => true);
     expect(component.mostrarErroSaldo()).toBe(true);
     expect(component.tremidas()).toBe(1);
   });
 
-  it('cria a carteira com o saldo em reais e avisa quando concluir', async () => {
+  it('cria a carteira com o saldo em reais na categoria "Depósito" e avisa quando concluir', async () => {
     vi.useFakeTimers();
     const concluido = vi.fn();
     component.concluido.subscribe(concluido);
@@ -74,9 +88,10 @@ describe('OnboardingComponent', () => {
     component.salvar();
     expect(component.enviando()).toBe(true);
 
+    responderCategorias();
     const req = httpMock.expectOne(URL_CARTEIRA);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ initialBalance: 1000 });
+    expect(req.request.body).toEqual({ initialBalance: 1000, initialMovementCategoryId: 3 });
     req.flush({ id: 1, balance: 1000, movement: null });
 
     expect(component.comemorando()).toBe(true);
@@ -90,6 +105,7 @@ describe('OnboardingComponent', () => {
     digitar('5000');
 
     component.salvar();
+    responderCategorias();
     httpMock.expectOne(URL_CARTEIRA).flush(null, { status: 409, statusText: 'Conflict' });
 
     expect(component.enviando()).toBe(false);
@@ -105,6 +121,25 @@ describe('OnboardingComponent', () => {
     component.fechar();
 
     expect(component.fechando()).toBe(false);
+    responderCategorias();
     httpMock.expectOne(URL_CARTEIRA).flush({ id: 1, balance: 500, movement: null });
+  });
+
+  it('sem "Depósito", usa a primeira categoria só de entrada', () => {
+    component.selecionarSugestao(500);
+    component.salvar();
+
+    responderCategorias([CATEGORIAS_ENTRADA[0], CATEGORIAS_ENTRADA[1]]);
+    expect(httpMock.expectOne(URL_CARTEIRA).request.body.initialMovementCategoryId).toBe(1);
+  });
+
+  it('não cria a carteira se não houver categoria de entrada', () => {
+    component.selecionarSugestao(500);
+    component.salvar();
+
+    responderCategorias([]);
+    httpMock.expectNone(URL_CARTEIRA);
+    expect(component.enviando()).toBe(false);
+    expect(component.erro()).toBe(ERRO_SEM_CATEGORIA);
   });
 });

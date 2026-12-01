@@ -3,11 +3,13 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -15,23 +17,20 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { CarteiraService } from '../../services/carteira/carteira-service';
+import { CategoriaService } from '../../services/categoria/categoria-service';
+import { Categoria } from '../../interfaces/movimentacao/Categoria';
 import { CarteiraResponse } from '../../interfaces/carteira/Carteira';
 import { TipoMovimentacao } from '../../interfaces/movimentacao/Movimentacao';
-import { CATEGORIAS_ENTRADA, CATEGORIAS_SAIDA, rotuloCategoria } from '../../utils/categorias';
 import { iconeCategoria } from '../../utils/icones-categoria';
+import { normalizarTexto } from '../../utils/texto';
 import { centavosParaTexto, extrairCentavos, MAX_CENTAVOS } from '../../utils/moeda';
 import { mensagemErroMovimentacao } from '../../utils/mensagens-erro';
 import { formatarMoeda } from '../../utils/formatar-moeda';
 
-/** O backend exige pelo menos R$ 1,00 (@Min(1)) e a coluna description é VARCHAR(255). */
-export const VALOR_MINIMO_CENTAVOS = 100;
+/** O backend exige pelo menos R$ 0,01 (@DecimalMin("0.01")) e a descrição tem no máximo 255 caracteres. */
+export const VALOR_MINIMO_CENTAVOS = 1;
 export const MAX_DESCRICAO = 255;
 const TEMPO_FECHAR_MS = 200;
-
-/** Ignora acentos e maiúsculas na busca: "saude" encontra "Saúde". */
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}
 
 /**
  * Diálogo de depósito (PUT /wallet/deposit) ou de retirada (PUT /wallet/withdraw).
@@ -46,6 +45,7 @@ function normalizar(texto: string): string {
 })
 export class NovaMovimentacaoComponent {
   private readonly carteiraService = inject(CarteiraService);
+  private readonly categoriaService = inject(CategoriaService);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private readonly campoValor = viewChild.required<ElementRef<HTMLInputElement>>('campoValor');
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -66,7 +66,8 @@ export class NovaMovimentacaoComponent {
   readonly busca = signal('');
 
   readonly form = new FormGroup({
-    categoria: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    /** Id da categoria escolhida (GET /api/movements/categories). */
+    categoria: new FormControl<number | null>(null, { validators: [Validators.required] }),
     descricao: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(MAX_DESCRICAO), Validators.pattern(/\S/)],
@@ -77,7 +78,11 @@ export class NovaMovimentacaoComponent {
   /** Atalhos que somam ao valor digitado (em reais). */
   readonly atalhos = [10, 50, 100, 500];
 
-  private readonly categoriaAtual = toSignal(this.form.controls.categoria.valueChanges, { initialValue: '' });
+  /** Categorias do tipo do diálogo, vindas do backend (as que valem para os dois tipos também). */
+  readonly listaCategorias = signal<Categoria[]>([]);
+  readonly estadoCategorias = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+
+  private readonly categoriaAtual = toSignal(this.form.controls.categoria.valueChanges, { initialValue: null });
   private readonly descricaoAtual = toSignal(this.form.controls.descricao.valueChanges, { initialValue: '' });
   readonly tamanhoDescricao = computed(() => this.descricaoAtual().length);
   readonly categoriaSelecionada = computed(() => this.categorias().find((c) => c.valor === this.categoriaAtual()) ?? null);
@@ -85,11 +90,11 @@ export class NovaMovimentacaoComponent {
   readonly pulsos = signal(0);
   readonly entrada = computed(() => this.tipo() === 'ENTRADA');
   readonly categorias = computed(() =>
-    (this.entrada() ? CATEGORIAS_ENTRADA : CATEGORIAS_SAIDA).map((valor) => ({ valor, rotulo: rotuloCategoria(valor), icone: iconeCategoria(valor) })),
+    this.listaCategorias().map((c) => ({ valor: c.movementCategoryId, rotulo: c.name, icone: iconeCategoria(c.name) })),
   );
   readonly categoriasFiltradas = computed(() => {
-    const termo = normalizar(this.busca());
-    return termo ? this.categorias().filter((c) => normalizar(c.rotulo).includes(termo)) : this.categorias();
+    const termo = normalizarTexto(this.busca());
+    return termo ? this.categorias().filter((c) => normalizarTexto(c.rotulo).includes(termo)) : this.categorias();
   });
   readonly valorTexto = computed(() => centavosParaTexto(this.centavos()));
   readonly valorValido = computed(() => this.centavos() >= VALOR_MINIMO_CENTAVOS);
@@ -113,6 +118,11 @@ export class NovaMovimentacaoComponent {
   readonly formatarMoeda = formatarMoeda;
 
   constructor() {
+    // O tipo é um input: só dá para buscar as categorias quando ele já chegou
+    effect(() => {
+      const tipo = this.tipo();
+      untracked(() => this.carregarCategorias(tipo));
+    });
     afterNextRender(() => {
       const dialogo = this.dialogo().nativeElement;
       if (typeof dialogo.showModal === 'function') dialogo.showModal();
@@ -121,6 +131,18 @@ export class NovaMovimentacaoComponent {
     });
     inject(DestroyRef).onDestroy(() => {
       if (this.timer) clearTimeout(this.timer);
+    });
+  }
+
+  /** Busca as categorias do tipo (também usado pelo botão "Tentar de novo"). */
+  carregarCategorias(tipo: TipoMovimentacao = this.tipo()): void {
+    this.estadoCategorias.set('carregando');
+    this.categoriaService.listar(tipo).subscribe({
+      next: (lista) => {
+        this.listaCategorias.set(lista);
+        this.estadoCategorias.set('pronto');
+      },
+      error: () => this.estadoCategorias.set('erro'),
     });
   }
 
@@ -164,7 +186,7 @@ export class NovaMovimentacaoComponent {
 
     const valor = this.centavos() / 100;
     const { categoria, descricao } = this.form.getRawValue();
-    const base = { movementCategory: categoria, description: descricao.trim() };
+    const base = { movementCategory: categoria!, description: descricao.trim() };
     const requisicao: Observable<CarteiraResponse> = this.entrada()
       ? this.carteiraService.depositar({ depositAmount: valor, ...base })
       : this.carteiraService.retirar({ withdrawalAmount: valor, ...base });
