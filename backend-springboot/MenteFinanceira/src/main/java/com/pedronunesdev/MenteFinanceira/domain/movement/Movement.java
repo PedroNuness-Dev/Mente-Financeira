@@ -1,7 +1,6 @@
 package com.pedronunesdev.MenteFinanceira.domain.movement;
 
 import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
-import com.pedronunesdev.MenteFinanceira.enums.movement.MovementCategory;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -38,8 +37,8 @@ public class Movement {
     @Column(nullable = false, name = "movement_type")
     private MovementType movementType;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "movement_category", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "movement_category_id", nullable = false)
     private MovementCategory movementCategory;
 
     @JoinColumn(name = "wallet_id")

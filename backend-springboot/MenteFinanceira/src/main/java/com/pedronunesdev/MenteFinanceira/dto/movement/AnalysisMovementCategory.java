@@ -10,7 +10,6 @@ public record AnalysisMovementCategory(
         BigDecimal totalAmount,
         BigDecimal income,
         BigDecimal withdrawal,
-        BigDecimal currentBalance,
         List<PercentageMovementCategory> categoryBreakdown
 ) {
 }

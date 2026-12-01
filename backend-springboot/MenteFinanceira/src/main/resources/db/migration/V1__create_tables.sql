@@ -28,28 +28,29 @@ CREATE TABLE user_role (
 CREATE TABLE tb_wallet (
                            wallet_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                            balance NUMERIC(19, 2) NOT NULL,
-                           user_id BIGINT NOT NULL,
+                           user_id BIGINT NOT NULL UNIQUE,
                            CONSTRAINT fk_wallet_user FOREIGN KEY (user_id) REFERENCES tb_user(user_id)
+);
+
+CREATE TABLE tb_movement_category(
+    movement_category_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    movement_type VARCHAR(20),
+    CONSTRAINT ck_category_type CHECK (movement_type IN ('ENTRADA', 'RETIRADA'))
 );
 
 -- Movement table
 CREATE TABLE tb_movement (
-                             movement_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                             description VARCHAR(255),
-                             moved_amount NUMERIC(19, 2) NOT NULL,
-                             execution_date TIMESTAMP,
-                             movement_type VARCHAR(20) NOT NULL,
-                             movement_category VARCHAR(30) NOT NULL,
-                             wallet_id BIGINT,
-                             CONSTRAINT fk_movement_wallet FOREIGN KEY (wallet_id) REFERENCES tb_wallet (wallet_id),
-                             CONSTRAINT ck_movement_type CHECK (movement_type IN ('ENTRADA', 'RETIRADA')),
-                             CONSTRAINT ck_movement_category CHECK (movement_category IN (
-                                                                                          'ALIMENTACAO', 'MERCADO', 'TRANSPORTE', 'MORADIA', 'CONTAS_FIXAS',
-                                                                                          'SAUDE', 'EDUCACAO', 'LAZER', 'VESTUARIO', 'ASSINATURAS',
-                                                                                          'VIAGEM', 'PET', 'PRESENTES', 'INVESTIMENTOS',
-                                                                                          'SALARIO', 'RENDIMENTOS', 'TRANSFERENCIA','DEPOSITO' ,
-                                                                                          'OUTROS'
-                                 ))
+     movement_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     description VARCHAR(255),
+     moved_amount NUMERIC(19, 2) NOT NULL,
+     execution_date TIMESTAMP,
+     movement_type VARCHAR(20) NOT NULL,
+     movement_category_id BIGINT NOT NULL,
+     wallet_id BIGINT,
+     CONSTRAINT fk_movement_wallet FOREIGN KEY (wallet_id) REFERENCES tb_wallet (wallet_id),
+     CONSTRAINT fk_movement_category FOREIGN KEY (movement_category_id) REFERENCES tb_movement_category (movement_category_id),
+     CONSTRAINT ck_movement_type CHECK (movement_type IN ('ENTRADA', 'RETIRADA'))
 );
 
 CREATE INDEX idx_movement_wallet ON tb_movement (wallet_id);

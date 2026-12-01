@@ -1,6 +1,7 @@
 package com.pedronunesdev.MenteFinanceira.controllers.movement;
 
-import com.pedronunesdev.MenteFinanceira.enums.movement.MovementCategory;
+import com.pedronunesdev.MenteFinanceira.dto.movement.MovementCategoryResponse;
+import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
 import com.pedronunesdev.MenteFinanceira.services.movement.MovementCategoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -8,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -20,13 +22,9 @@ public class MovementCategoryController {
 
     private final MovementCategoryService movementCategoryService;
 
-    @Operation(summary = "Find all movements",
-            description = "Fetches all movements registered in the system")
     @GetMapping
-    public ResponseEntity<List<MovementCategory>> findAllMovementCategories(){
-
-        List<MovementCategory> responses = movementCategoryService.findAllMovementCategories();
-
-        return ResponseEntity.ok(responses);
+    public ResponseEntity<List<MovementCategoryResponse>> findAllMovementCategories(
+            @RequestParam(required = false) MovementType type) {
+        return ResponseEntity.ok(movementCategoryService.findAllMovementCategories(type));
     }
 }

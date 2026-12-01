@@ -34,15 +34,14 @@ public interface MovementRepository extends JpaRepository<Movement,Long> {
             Pageable pageable);
 
     @Query("""
-    SELECT
-        m.movementCategory,
-        m.movementType,
-        SUM(m.movedAmount)
+    SELECT new com.pedronunesdev.MenteFinanceira.dto.movement.TotalByCategory(
+        c.movementCategoryId, c.name, c.movementType, m.movementType, SUM(m.movedAmount))
     FROM Movement m
+    JOIN m.movementCategory c
     WHERE m.wallet.user.id = :id
     AND m.executionDate >= :firstDay
     AND m.executionDate < :lastDay
-    GROUP BY m.movementCategory, m.movementType
+    GROUP BY c.movementCategoryId, c.name, c.movementType, m.movementType
     ORDER BY SUM(m.movedAmount) DESC
 """)
     List<TotalByCategory> totalByCategory(@Param("id") Long userId, @Param("firstDay") LocalDateTime firstDay, @Param("lastDay") LocalDateTime lastDay);

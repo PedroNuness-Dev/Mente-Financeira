@@ -1,17 +1,13 @@
 package com.pedronunesdev.MenteFinanceira.services.movement;
 
 import com.pedronunesdev.MenteFinanceira.domain.movement.Movement;
+import com.pedronunesdev.MenteFinanceira.domain.movement.MovementCategory;
 import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
-import com.pedronunesdev.MenteFinanceira.dto.movement.AnalysisMovementCategory;
-import com.pedronunesdev.MenteFinanceira.dto.movement.MovementResponse;
-import com.pedronunesdev.MenteFinanceira.dto.movement.PercentageMovementCategory;
-import com.pedronunesdev.MenteFinanceira.dto.movement.TotalByCategory;
-import com.pedronunesdev.MenteFinanceira.enums.movement.MovementCategory;
+import com.pedronunesdev.MenteFinanceira.dto.movement.*;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
 import com.pedronunesdev.MenteFinanceira.mappers.movement.MovementMapper;
 import com.pedronunesdev.MenteFinanceira.repositories.movement.MovementRepository;
 import com.pedronunesdev.MenteFinanceira.services.auth.AuthenticationService;
-import com.pedronunesdev.MenteFinanceira.services.wallet.WalletService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -33,7 +29,7 @@ public class MovementService {
     private final MovementRepository movementRepository;
     private final AuthenticationService authenticationService;
     private final MovementMapper movementMapper;
-    private final WalletService walletService;
+    private final MovementCategoryService movementCategoryService;
 
     // Method consumed by WalletService, since a movement is only registered together with some action on the Wallet
     @Transactional
@@ -41,14 +37,21 @@ public class MovementService {
             BigDecimal movedAmount,
             String description,
             MovementType movementType,
-            String movementCategory,
+            Long movementCategoryId,
             Wallet wallet
     ){
         log.info("Registrando movimentação. tipo={}, categoria={}, walletId={}",
-                movementType, movementCategory, wallet.getWalletId());
+                movementType, movementCategoryId, wallet.getWalletId());
         log.debug("Valor da movimentação a registrar: {}", movedAmount);
 
-        MovementCategory movementCategoryFound = MovementCategory.from(movementCategory);
+        MovementCategory movementCategoryFound = movementCategoryService.getById(movementCategoryId);
+
+        MovementType allowedType = movementCategoryFound.getMovementType();
+
+        if (allowedType != null && allowedType != movementType) {
+            throw new IllegalArgumentException(
+                    "A categoria " + movementCategoryFound.getName() + " não pode ser usada em " + movementType);
+        }
 
         Movement movementToSave = Movement.builder()
                 .description(description)
@@ -68,7 +71,11 @@ public class MovementService {
                 savedMovement.getMovedAmount(),
                 savedMovement.getExecutionDate(),
                 savedMovement.getMovementType(),
-                savedMovement.getMovementCategory()
+                new MovementCategoryResponse(
+                        movementCategoryFound.getMovementCategoryId(),
+                        movementCategoryFound.getName(),
+                        movementCategoryFound.getMovementType()),
+                savedMovement.getDescription()
         );
     }
 
@@ -127,8 +134,6 @@ public class MovementService {
         log.debug("Totais calculados. userId={}, geral={}, entradas={}, retiradas={}",
                 userId, grandTotal, totalIncome, totalWithdrawal);
 
-        BigDecimal userBalance = walletService.getUserBalance().balance();
-
         List<PercentageMovementCategory> categoryPercentages = categoryTotals.stream()
                 .map(total -> {
 
@@ -140,7 +145,7 @@ public class MovementService {
 
                     if (totalForType.compareTo(BigDecimal.ZERO) == 0) {
                         log.warn("Total do tipo {} é zero; percentual da categoria {} definido como 0. userId={}",
-                                total.movementType(), total.category(), userId);
+                                total.movementType(), total.movementCategory(), userId);
                         percentage = BigDecimal.ZERO;
                     } else {
                         percentage = total.totalAmount()
@@ -149,7 +154,7 @@ public class MovementService {
                     }
 
                     return new PercentageMovementCategory(
-                            total.category(),
+                            total.movementCategory(),
                             total.movementType(),
                             total.totalAmount(),
                             percentage
@@ -162,7 +167,6 @@ public class MovementService {
                 grandTotal,
                 totalIncome,
                 totalWithdrawal,
-                userBalance,
                 categoryPercentages
         );
     }

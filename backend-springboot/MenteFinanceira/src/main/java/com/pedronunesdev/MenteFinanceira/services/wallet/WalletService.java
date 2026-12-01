@@ -54,7 +54,7 @@ public class WalletService {
                         walletToSave.getBalance(),
                         "Depósito inicial",
                         MovementType.ENTRADA,
-                        "DEPOSITO" ,
+                        request.initialMovementCategoryId(),
                         walletToSave
                 );
 

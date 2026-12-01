@@ -1,7 +1,5 @@
 package com.pedronunesdev.MenteFinanceira.dto.movement;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import com.pedronunesdev.MenteFinanceira.enums.movement.MovementCategory;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
 
 import java.math.BigDecimal;
@@ -12,6 +10,7 @@ public record MovementResponse(
         BigDecimal movedAmount,
         LocalDateTime executionDate,
         MovementType movementType,
-        MovementCategory movementCategory
+        MovementCategoryResponse movementCategory,
+        String description
 ) {
 }
