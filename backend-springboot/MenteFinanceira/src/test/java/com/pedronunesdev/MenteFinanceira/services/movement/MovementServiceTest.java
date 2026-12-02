@@ -5,6 +5,7 @@ import com.pedronunesdev.MenteFinanceira.domain.movement.MovementCategory;
 import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
 import com.pedronunesdev.MenteFinanceira.dto.movement.*;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
+import com.pedronunesdev.MenteFinanceira.exception.BusinessRuleException;
 import com.pedronunesdev.MenteFinanceira.exception.ResourceNotFoundException;
 import com.pedronunesdev.MenteFinanceira.mappers.movement.MovementMapper;
 import com.pedronunesdev.MenteFinanceira.repositories.movement.MovementRepository;
@@ -130,7 +131,7 @@ class   MovementServiceTest {
 
             assertThatThrownBy(() -> movementService.registerMovement(
                     BigDecimal.TEN, "Teste", MovementType.ENTRADA, MERCADO.getMovementCategoryId(), wallet))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(BusinessRuleException.class)
                     .hasMessageContaining("Mercado");
 
             verify(movementRepository, never()).save(any());
@@ -145,7 +146,7 @@ class   MovementServiceTest {
 
             assertThatThrownBy(() -> movementService.registerMovement(
                     BigDecimal.TEN, "Teste", MovementType.RETIRADA, SALARIO.getMovementCategoryId(), wallet))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(BusinessRuleException.class)
                     .hasMessageContaining("Salário");
 
             verify(movementRepository, never()).save(any());
@@ -195,7 +196,7 @@ class   MovementServiceTest {
         @DisplayName("Com só a data inicial, deve lançar erro sem consultar o banco")
         void shouldRejectWhenOnlyInitialDateIsGiven() {
             assertThatThrownBy(() -> movementService.findMovementHistory(LocalDate.of(2026, 11, 1), null, PAGEABLE))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(BusinessRuleException.class);
 
             verifyNoInteractions(movementRepository);
         }
@@ -204,7 +205,7 @@ class   MovementServiceTest {
         @DisplayName("Com só a data final, deve lançar erro sem consultar o banco")
         void shouldRejectWhenOnlyFinalDateIsGiven() {
             assertThatThrownBy(() -> movementService.findMovementHistory(null, LocalDate.of(2026, 11, 30), PAGEABLE))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(BusinessRuleException.class);
 
             verifyNoInteractions(movementRepository);
         }
@@ -216,7 +217,7 @@ class   MovementServiceTest {
 
             assertThatThrownBy(() -> movementService.findMovementHistory(
                     LocalDate.of(2026, 11, 18), LocalDate.of(2026, 11, 17), PAGEABLE))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(BusinessRuleException.class);
 
             verifyNoInteractions(movementRepository);
         }
@@ -291,7 +292,7 @@ class   MovementServiceTest {
         void shouldRejectWhenInitialDateIsAfterFinalDate() {
             assertThatThrownBy(() -> movementService.analyzeMovementsByMonth(
                     LocalDate.of(2026, 11, 18), LocalDate.of(2026, 11, 17)))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(BusinessRuleException.class);
 
             verifyNoInteractions(movementRepository);
         }

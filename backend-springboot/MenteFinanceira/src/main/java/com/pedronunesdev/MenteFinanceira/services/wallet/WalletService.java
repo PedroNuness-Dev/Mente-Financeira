@@ -146,7 +146,8 @@ public class WalletService {
 
         log.info("Checking balance. userId={}", userId);
 
-        BigDecimal foundBalance = walletRepository.checkBalance(userId);
+        BigDecimal foundBalance = walletRepository.checkBalance(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("O usuário ainda não possui uma carteira vinculada"));
 
         log.info("Balance checked: {}. userId={}", foundBalance, userId);
 

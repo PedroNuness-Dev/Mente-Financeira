@@ -5,7 +5,7 @@ import com.pedronunesdev.MenteFinanceira.domain.user.User;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserResponse;
 import com.pedronunesdev.MenteFinanceira.enums.role.RoleType;
-import com.pedronunesdev.MenteFinanceira.exception.ResourceNotFoundException;
+import com.pedronunesdev.MenteFinanceira.exception.EmailAlreadyRegisteredException;
 import com.pedronunesdev.MenteFinanceira.repositories.role.RoleRepository;
 import com.pedronunesdev.MenteFinanceira.repositories.user.UserRepository;
 import com.pedronunesdev.MenteFinanceira.services.auth.AuthenticationService;
@@ -30,12 +30,12 @@ public class UserService {
     @Transactional
     public UserResponse registerUser(UserRequest request){
 
-        if (userRepository.findByEmail(request.email()).isPresent()) throw new IllegalArgumentException("Error registering user");
+        if (userRepository.findByEmail(request.email()).isPresent()) throw new EmailAlreadyRegisteredException("Erro ao registrar o usuário");
 
-        log.info("Starting user registration with email: [{}]", request.email());
+        log.info("Starting user registration...");
 
         Role userRole = roleRepository.findByName(RoleType.ROLE_USER)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found"));
+                .orElseThrow(() -> new IllegalStateException("Role not found"));
 
         User userToSave = User.builder()
                 .name(request.name())

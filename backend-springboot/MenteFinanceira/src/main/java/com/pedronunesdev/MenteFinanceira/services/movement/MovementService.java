@@ -6,6 +6,7 @@ import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
 import com.pedronunesdev.MenteFinanceira.dto.movement.*;
 import com.pedronunesdev.MenteFinanceira.dto.wallet.RollBackBalance;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
+import com.pedronunesdev.MenteFinanceira.exception.BusinessRuleException;
 import com.pedronunesdev.MenteFinanceira.exception.ResourceNotFoundException;
 import com.pedronunesdev.MenteFinanceira.mappers.movement.MovementMapper;
 import com.pedronunesdev.MenteFinanceira.repositories.movement.MovementRepository;
@@ -51,7 +52,7 @@ public class MovementService {
         MovementType allowedType = movementCategoryFound.getMovementType();
 
         if (allowedType != null && allowedType != movementType) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException(
                     "A categoria " + movementCategoryFound.getName() + " não pode ser usada em " + movementType);
         }
 
@@ -229,7 +230,7 @@ public class MovementService {
     private void validateDateRequest(LocalDate initialDate, LocalDate finalDate){
         if ((initialDate == null && finalDate != null) || (initialDate != null && finalDate == null)){
             log.warn("Requisição com apenas uma das datas informada. inicio={}, fim={}", initialDate, finalDate);
-            throw new IllegalArgumentException("As datas passadas para busca estão em desconformidade, as duas são obrigatórias para a busca");
+            throw new BusinessRuleException("As datas passadas para busca estão em desconformidade, as duas são obrigatórias para a busca");
         }
     }
 
@@ -237,7 +238,7 @@ public class MovementService {
         if (initialDate.isAfter(finalDate)){
             log.warn("Data inicial posterior à final. inicio={}, fim={}",
                     initialDate, finalDate);
-            throw new IllegalArgumentException("Data inicial não pode ser posterior à data final para busca");
+            throw new BusinessRuleException("Data inicial não pode ser posterior à data final para busca");
         }
     }
 }

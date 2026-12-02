@@ -30,8 +30,6 @@ public class AuthenticationService {
 
     public LoginResponse authenticateUser(LoginRequest requestDTO){
 
-        log.info("Starting authentication process for user with email [{}]", requestDTO.email());
-
         Authentication authentication = authenticationManager
                 .authenticate(new UsernamePasswordAuthenticationToken(requestDTO.email(),requestDTO.password()));
 

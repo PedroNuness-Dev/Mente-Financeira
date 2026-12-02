@@ -20,5 +20,5 @@ public interface WalletRepository extends JpaRepository<Wallet,Long> {
     SELECT w.balance FROM Wallet w
        WHERE w.user.id = :userId
 """)
-    BigDecimal checkBalance(@Param("userId") Long userId);
+    Optional<BigDecimal> checkBalance(@Param("userId") Long userId);
 }
