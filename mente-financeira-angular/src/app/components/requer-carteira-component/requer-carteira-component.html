@@ -1,0 +1,66 @@
+@if (falhou()) {
+  <div class="mf-vazio falha" role="alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 9v4M12 17h.01" />
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+    </svg>
+    <strong>Não foi possível verificar sua carteira</strong>
+    <span>Verifique sua conexão e tente novamente.</span>
+    <button type="button" class="mf-btn mf-btn--contorno falha__acao" (click)="tentarDeNovo()">Tentar novamente</button>
+  </div>
+} @else if (temCarteira() === null) {
+  <div class="mf-esqueleto carregando" aria-busy="true" aria-label="Carregando"></div>
+} @else if (temCarteira()) {
+  <ng-container [ngTemplateOutlet]="conteudo() ?? null" />
+} @else {
+  <section class="bloqueio" aria-labelledby="titulo-bloqueio">
+    <!-- Esboço desfocado do conteúdo da aba: mostra o que vem depois, sem dados -->
+    <div class="esboco esboco--{{ previa() }}" aria-hidden="true">
+      @switch (previa()) {
+        @case ('grade') {
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <span class="esboco__bloco"><i></i><b></b></span>
+          }
+        }
+        @case ('grafico') {
+          <span class="esboco__grafico">
+            @for (h of [40, 65, 50, 80, 35, 70, 55]; track $index) {
+              <i [style.height.%]="h"></i>
+            }
+          </span>
+          @for (i of [1, 2, 3]; track i) {
+            <span class="esboco__linha"><i></i><b></b><em></em></span>
+          }
+        }
+        @default {
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <span class="esboco__linha"><i></i><b></b><em></em></span>
+          }
+        }
+      }
+    </div>
+
+    <div class="aviso">
+      <span class="aviso__selo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+          <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+          <path d="M12 14.5v2" />
+        </svg>
+      </span>
+      <h2 id="titulo-bloqueio" class="aviso__titulo">Configure sua carteira para usar {{ area() }}</h2>
+      <p class="aviso__texto">
+        {{ descricao() }} Esta aba fica disponível assim que você informar seu saldo inicial, o que leva menos de um minuto.
+      </p>
+      <div class="aviso__acoes">
+        <button type="button" class="mf-btn mf-btn--primario" (click)="configurar()">
+          Configurar carteira
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+        <a class="mf-btn mf-btn--contorno" routerLink="/home">Ir para a visão geral</a>
+      </div>
+    </div>
+  </section>
+}

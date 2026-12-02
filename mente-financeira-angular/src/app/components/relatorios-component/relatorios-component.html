@@ -1,4 +1,21 @@
-<div class="em-construcao">
-  <h1>Relatórios</h1>
-  <p>Essa tela ainda está sendo construída.</p>
-</div>
+<app-cabecalho-pagina
+  rotulo="Análises"
+  titulo="Relatórios"
+  descricao="A evolução das suas finanças ao longo dos meses."
+/>
+
+<app-requer-carteira
+  area="Relatórios"
+  descricao="Aqui você acompanha a evolução das entradas, das retiradas e do saldo ao longo dos meses."
+  previa="grafico"
+>
+  <ng-template>
+    <div class="mf-vazio em-breve">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z" />
+        </svg>
+      <strong>Esta aba está em construção</strong>
+      <span>Em breve, gráficos com a evolução mês a mês.</span>
+    </div>
+  </ng-template>
+</app-requer-carteira>

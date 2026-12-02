@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+/* Mesmas medidas do cabeçalho da visão geral, para as abas terem o mesmo ritmo */
+.cabecalho {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+
+  &__textos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  &__titulo {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  &__descricao {
+    max-width: 42rem;
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+  }
+
+  &__acoes {
+    display: flex;
+    gap: 0.6rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+}

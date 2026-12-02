@@ -1,0 +1,13 @@
+<header class="cabecalho">
+  <div class="cabecalho__textos">
+    <span class="mf-eyebrow">{{ rotulo() }}</span>
+    <h1 class="cabecalho__titulo">{{ titulo() }}</h1>
+    @if (descricao()) {
+      <p class="cabecalho__descricao">{{ descricao() }}</p>
+    }
+  </div>
+
+  <div class="cabecalho__acoes">
+    <ng-content />
+  </div>
+</header>

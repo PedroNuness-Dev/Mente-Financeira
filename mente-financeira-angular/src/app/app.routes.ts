@@ -5,10 +5,6 @@ import { CadastroComponent } from './components/cadastro-component/cadastro-comp
 import { LayoutComponent } from './components/layout-component/layout-component';
 import { HomeComponent } from './components/home-component/home-component';
 import { authGuard, guestGuard } from './auth.guard';
-import { ConfiguracoesComponent } from './components/configuracoes-component/configuracoes-component';
-import { RelatoriosComponent } from './components/relatorios-component/relatorios-component';
-import { MovimentacoesComponent } from './components/movimentacoes-component/movimentacoes-component';
-import { CategoriasComponent } from './components/categorias-component/categorias-component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'auth/login', pathMatch: 'full' },
@@ -29,11 +25,28 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: 'home', component: HomeComponent },
-      { path: 'movimentacoes', component: MovimentacoesComponent },
-      { path: 'categorias', component: CategoriasComponent },
-      { path: 'relatorios', component: RelatoriosComponent },
-      { path: 'configuracoes', component: ConfiguracoesComponent },
-    ]
+      // As abas carregam sob demanda: o pacote inicial fica só com login, layout e visão geral
+      {
+        path: 'movimentacoes',
+        loadComponent: () =>
+          import('./components/movimentacoes-component/movimentacoes-component').then((m) => m.MovimentacoesComponent),
+      },
+      {
+        path: 'categorias',
+        loadComponent: () =>
+          import('./components/categorias-component/categorias-component').then((m) => m.CategoriasComponent),
+      },
+      {
+        path: 'relatorios',
+        loadComponent: () =>
+          import('./components/relatorios-component/relatorios-component').then((m) => m.RelatoriosComponent),
+      },
+      {
+        path: 'configuracoes',
+        loadComponent: () =>
+          import('./components/configuracoes-component/configuracoes-component').then((m) => m.ConfiguracoesComponent),
+      },
+    ],
   },
   { path: '**', redirectTo: 'auth/login' },
 ];
