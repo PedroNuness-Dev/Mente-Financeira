@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +35,8 @@ public class MovementService {
     private final AuthenticationService authenticationService;
     private final MovementMapper movementMapper;
     private final MovementCategoryService movementCategoryService;
+
+    private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of("executionDate", "movedAmount");
 
     // Method consumed by WalletService, since a movement is only registered together with some action on the Wallet
     @Transactional
@@ -86,6 +90,8 @@ public class MovementService {
     public Page<MovementResponse> findMovementHistory(LocalDate initialDate, LocalDate finalDate, Pageable pageable){
 
         validateDateRequest(initialDate,finalDate);
+
+        validateSort(pageable.getSort());
 
         Page<Movement> movements;
 
@@ -239,6 +245,14 @@ public class MovementService {
             log.warn("Data inicial posterior à final. inicio={}, fim={}",
                     initialDate, finalDate);
             throw new BusinessRuleException("Data inicial não pode ser posterior à data final para busca");
+        }
+    }
+
+    private void validateSort(Sort sort) {
+        for (Sort.Order order : sort) {
+            if (!ALLOWED_SORT_PROPERTIES.contains(order.getProperty())) {
+                throw new BusinessRuleException("Ordenação não permitida: " + order.getProperty());
+            }
         }
     }
 }

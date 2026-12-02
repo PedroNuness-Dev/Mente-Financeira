@@ -22,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -208,6 +209,33 @@ class   MovementServiceTest {
                     .isInstanceOf(BusinessRuleException.class);
 
             verifyNoInteractions(movementRepository);
+        }
+
+        @Test
+        @DisplayName("Com ordenação por campo não permitido, deve lançar erro sem consultar o banco")
+        void shouldRejectSortByNotAllowedProperty() {
+            Pageable sortedByUnknown = PageRequest.of(0, 20, Sort.by("xyz"));
+
+            assertThatThrownBy(() -> movementService.findMovementHistory(null, null, sortedByUnknown))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessageContaining("xyz");
+
+            verifyNoInteractions(movementRepository);
+        }
+
+        @Test
+        @DisplayName("Com ordenação por campo permitido (valor), deve consultar normalmente")
+        void shouldAcceptSortByAllowedProperty() {
+            Pageable sortedByAmount = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "movedAmount"));
+
+            when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
+            when(movementRepository.findAllMovementsByUser(USER_ID, sortedByAmount))
+                    .thenReturn(Page.empty(sortedByAmount));
+
+            Page<MovementResponse> result = movementService.findMovementHistory(null, null, sortedByAmount);
+
+            assertThat(result.getContent()).isEmpty();
+            verify(movementRepository).findAllMovementsByUser(USER_ID, sortedByAmount);
         }
 
         @Test
