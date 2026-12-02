@@ -38,9 +38,10 @@
   }
 }
 
-/* ---------- Marca: logo horizontal (as cores acompanham o tema) ---------- */
+/* ---------- Marca: logo horizontal centralizado no painel (as cores acompanham o tema) ---------- */
 .marca {
   display: flex;
+  justify-content: center;
   align-items: center;
 }
 
