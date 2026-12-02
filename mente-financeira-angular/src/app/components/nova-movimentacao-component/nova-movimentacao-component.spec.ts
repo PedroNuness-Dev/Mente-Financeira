@@ -103,7 +103,7 @@ describe('NovaMovimentacaoComponent', () => {
 
     const req = httpMock.expectOne(`${API}/withdraw`);
     expect(req.request.body).toEqual({ withdrawalAmount: 20, movementCategory: 5, description: 'feira' });
-    req.flush({ id: 1, balance: 980, movement: null });
+    req.flush({ id: 1, balance: 980, creationDate: '2026-12-01T10:00:00', updateDate: '2026-12-01T10:05:00' });
     vi.runAllTimers();
     expect(concluido).toHaveBeenCalled();
   });

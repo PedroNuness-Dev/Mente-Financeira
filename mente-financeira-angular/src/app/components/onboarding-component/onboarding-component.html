@@ -92,7 +92,13 @@
             </svg>
           </div>
           <h2 class="comemoracao__titulo">Carteira criada!</h2>
-          <p class="comemoracao__texto">Começando com <strong>R$ {{ saldoTexto() }}</strong>. Preparando seu painel...</p>
+          <p class="comemoracao__texto">
+            @if (comecaZerada()) {
+              Começando do zero. Preparando seu painel...
+            } @else {
+              Começando com <strong>R$ {{ saldoTexto() }}</strong>. Preparando seu painel...
+            }
+          </p>
         </div>
       } @else {
       <div class="conteudo__passo">
@@ -176,7 +182,7 @@
                 Esse valor vira o saldo inicial da sua carteira. A partir dele calculamos tudo o que entra e sai.
               </p>
 
-              <label class="saldo" [class.saldo--invalido]="mostrarErroSaldo()">
+              <label class="saldo">
                 <span class="sr-only">Saldo inicial em reais</span>
                 <span class="saldo__prefixo" aria-hidden="true">R$</span>
                 <input
@@ -189,16 +195,30 @@
                   [value]="saldoTexto()"
                   (input)="aoDigitarSaldo($event)"
                   [disabled]="enviando()"
-                  [attr.aria-invalid]="mostrarErroSaldo()"
-                  aria-describedby="saldo-ajuda"
+                  aria-describedby="saldo-destino"
                 />
               </label>
 
-              <p id="saldo-ajuda" class="saldo__ajuda" [class.saldo__ajuda--erro]="mostrarErroSaldo()">
-                @if (mostrarErroSaldo()) {
-                  Informe um valor acima de zero.
-                } @else {
-                  Digite só os números.
+              <!-- Prévia ao vivo do que acontece ao criar. O @for com track só recria
+                   o conteúdo (e toca a animação) quando o estado troca entre zero e valor -->
+              <p id="saldo-destino" class="destino" [class.destino--zerada]="comecaZerada()">
+                @for (zerada of [comecaZerada()]; track zerada) {
+                  <span class="destino__conteudo">
+                    @if (zerada) {
+                      <svg class="destino__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 21v-8" />
+                        <path d="M12 13c0-3.5 2.5-6 6.5-6 0 3.5-2.5 6-6.5 6z" />
+                        <path d="M12 15c0-3-2-5-5.5-5 0 3 2 5 5.5 5z" />
+                      </svg>
+                      <span>Sua carteira começa zerada. O primeiro depósito você registra quando quiser.</span>
+                    } @else {
+                      <svg class="destino__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" />
+                        <path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3" />
+                      </svg>
+                      <span>Vamos registrar <strong>R$ {{ saldoTexto() }}</strong> como seu depósito inicial.</span>
+                    }
+                  </span>
                 }
               </p>
 
@@ -208,10 +228,11 @@
                     type="button"
                     class="sugestao"
                     [class.sugestao--ativa]="centavos() === valor * 100"
+                    [attr.aria-pressed]="centavos() === valor * 100"
                     [disabled]="enviando()"
                     (click)="selecionarSugestao(valor)"
                   >
-                    R$ {{ valor.toLocaleString('pt-BR') }}
+                    {{ valor === 0 ? 'Do zero' : 'R$ ' + valor.toLocaleString('pt-BR') }}
                   </button>
                 }
               </div>

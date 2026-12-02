@@ -1,19 +1,21 @@
-import { Movimentacao } from '../movimentacao/Movimentacao';
-
-/** WalletRegisterRequest do backend: o saldo inicial vira um depósito na categoria informada. */
+/**
+ * WalletRegisterRequest do backend. O saldo inicial pode ser zero (nunca negativo).
+ * Acima de zero ele vira um depósito, e aí a categoria é obrigatória; com zero, nenhuma movimentação é criada.
+ */
 export interface CarteiraRequest {
   initialBalance: number;
-  initialMovementCategoryId: number;
+  initialMovementCategoryId?: number;
 }
 
-/** WalletResponseDTO do backend. */
+/** WalletResponse do backend (criar carteira, depósito e retirada). Datas em ISO local. */
 export interface CarteiraResponse {
   id: number;
   balance: number;
-  movement: Movimentacao;
+  creationDate: string;
+  updateDate: string;
 }
 
-/** BalanceResponse do backend (GET /api/user/wallet/balance). null quando ainda não há carteira. */
+/** BalanceResponse do backend. O service traduz o 404 (ainda sem carteira) para balance null. */
 export interface SaldoResponse {
   balance: number | null;
 }

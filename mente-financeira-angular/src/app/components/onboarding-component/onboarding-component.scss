@@ -359,12 +359,6 @@
     box-shadow: var(--focus-ring);
   }
 
-  &--invalido,
-  &--invalido:focus-within {
-    border-color: var(--danger);
-    box-shadow: 0 0 0 3px var(--danger-ring);
-  }
-
   &__prefixo {
     font-size: 1.25rem;
     font-weight: 800;
@@ -383,16 +377,54 @@
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
+}
 
-  &__ajuda {
-    margin-top: -0.4rem;
-    font-size: 0.8rem;
-    color: var(--ink-soft);
+/* Prévia do que acontece ao criar: verde preenchido quando entra dinheiro,
+   tracejado quando a carteira começa vazia */
+.destino {
+  --tom: var(--primary);
+  margin-top: -0.4rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--accent-green-bg);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
 
-    &--erro {
-      font-weight: 600;
-      color: var(--danger);
-    }
+  &--zerada {
+    --tom: var(--accent-gold);
+    border-style: dashed;
+    border-color: var(--border-strong);
+    background: var(--surface-sunken);
+  }
+
+  &__conteudo {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    animation: destino-troca var(--dur-slow) var(--ease-out);
+  }
+
+  &__icone {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.05rem;
+    color: var(--tom);
+  }
+
+  strong {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes destino-troca {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 
@@ -400,6 +432,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+
+  // No celular as quatro opções não cabem numa linha: grade 2x2 em vez de uma sobrando sozinha
+  @media (max-width: 560px) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .sugestao {

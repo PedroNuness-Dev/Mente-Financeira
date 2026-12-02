@@ -4,9 +4,19 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { ERRO_SEM_CATEGORIA, OnboardingComponent, TEMPO_COMEMORACAO_MS, TEMPO_FECHAR_MS } from './onboarding-component';
 import { Categoria } from '../../interfaces/movimentacao/Categoria';
+import { CarteiraResponse } from '../../interfaces/carteira/Carteira';
 
 const URL_CARTEIRA = 'http://localhost:8080/api/user/wallet';
 const URL_CATEGORIAS = 'http://localhost:8080/api/movements/categories';
+
+/** WalletResponse do backend: id, saldo e as datas da carteira. */
+const carteira = (balance: number): CarteiraResponse => ({
+  id: 1,
+  balance,
+  creationDate: '2026-12-01T10:00:00',
+  updateDate: '2026-12-01T10:00:00',
+});
+const CARTEIRA_ZERADA = carteira(0);
 
 const CATEGORIAS_ENTRADA: Categoria[] = [
   { movementCategoryId: 16, name: 'Presentes', movementType: null },
@@ -69,14 +79,47 @@ describe('OnboardingComponent', () => {
     expect(campo.value).toBe('123,45');
   });
 
-  it('não envia saldo zerado e mostra o erro', () => {
+  it('começa zerado, e "Do zero" volta ao zero depois de escolher outro valor', () => {
+    expect(component.comecaZerada()).toBe(true);
+
+    component.selecionarSugestao(1000);
+    expect(component.comecaZerada()).toBe(false);
+
+    component.selecionarSugestao(0);
+    expect(component.centavos()).toBe(0);
+    expect(component.comecaZerada()).toBe(true);
+  });
+
+  it('com saldo zero, cria a carteira sem categoria e sem buscar a lista de categorias', async () => {
+    vi.useFakeTimers();
+    const concluido = vi.fn();
+    component.concluido.subscribe(concluido);
     digitar('0');
 
     component.salvar();
 
-    httpMock.expectNone(() => true);
-    expect(component.mostrarErroSaldo()).toBe(true);
-    expect(component.tremidas()).toBe(1);
+    httpMock.expectNone((req) => req.url === URL_CATEGORIAS);
+    const req = httpMock.expectOne(URL_CARTEIRA);
+    expect(req.request.body).toEqual({ initialBalance: 0 });
+    req.flush(CARTEIRA_ZERADA);
+
+    expect(component.comemorando()).toBe(true);
+    await vi.advanceTimersByTimeAsync(TEMPO_COMEMORACAO_MS + TEMPO_FECHAR_MS);
+    expect(concluido).toHaveBeenCalledWith(CARTEIRA_ZERADA);
+  });
+
+  it('a prévia explica o que acontece com cada valor', async () => {
+    component.avancar();
+    component.avancar();
+    await fixture.whenStable();
+    const destino = () => (fixture.nativeElement as HTMLElement).querySelector('#saldo-destino')!;
+
+    expect(destino().textContent).toContain('começa zerada');
+
+    component.selecionarSugestao(500);
+    await fixture.whenStable();
+    expect(destino().textContent).toContain('R$ 500,00');
+    expect(destino().textContent).toContain('depósito inicial');
   });
 
   it('cria a carteira com o saldo em reais na categoria "Depósito" e avisa quando concluir', async () => {
@@ -92,7 +135,7 @@ describe('OnboardingComponent', () => {
     const req = httpMock.expectOne(URL_CARTEIRA);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ initialBalance: 1000, initialMovementCategoryId: 3 });
-    req.flush({ id: 1, balance: 1000, movement: null });
+    req.flush(carteira(1000));
 
     expect(component.comemorando()).toBe(true);
     await vi.advanceTimersByTimeAsync(TEMPO_COMEMORACAO_MS);
@@ -122,7 +165,7 @@ describe('OnboardingComponent', () => {
 
     expect(component.fechando()).toBe(false);
     responderCategorias();
-    httpMock.expectOne(URL_CARTEIRA).flush({ id: 1, balance: 500, movement: null });
+    httpMock.expectOne(URL_CARTEIRA).flush(carteira(500));
   });
 
   it('sem "Depósito", usa a primeira categoria só de entrada', () => {

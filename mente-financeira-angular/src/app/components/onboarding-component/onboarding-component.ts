@@ -11,16 +11,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { map, switchMap } from 'rxjs';
+import { map, Observable, switchMap } from 'rxjs';
 import { CarteiraService } from '../../services/carteira/carteira-service';
 import { CategoriaService } from '../../services/categoria/categoria-service';
 import { escolherCategoriaInicial } from '../../utils/categorias';
 import { CarteiraResponse } from '../../interfaces/carteira/Carteira';
 import { mensagemErroCarteira } from '../../utils/mensagens-erro';
 import { centavosParaTexto, extrairCentavos } from '../../utils/moeda';
-
-/** Mesmo mínimo das movimentações (R$ 0,01): o saldo inicial vira o primeiro depósito da carteira. */
-export const SALDO_MINIMO_CENTAVOS = 1;
 
 /** Quando o backend não devolve nenhuma categoria de entrada para o depósito inicial. */
 export const ERRO_SEM_CATEGORIA = 'Não encontramos a categoria do depósito inicial. Tente novamente em instantes.';
@@ -46,7 +43,10 @@ const PASSOS = ['Boas-vindas', 'Como funciona', 'Seu saldo'] as const;
 const DICAS = [
   { titulo: 'Leva menos de 1 minuto', texto: 'São só três telas. Dá para voltar a qualquer momento.' },
   { titulo: 'Tudo em um lugar só', texto: 'Cada movimentação que você registra já atualiza o saldo e os relatórios.' },
-  { titulo: 'Não precisa ser exato', texto: 'Use o valor aproximado da sua conta hoje. As próximas movimentações acertam o resto.' },
+  {
+    titulo: 'Não precisa ser exato',
+    texto: 'Use o valor aproximado da sua conta hoje, ou comece do zero. As próximas movimentações acertam o resto.',
+  },
 ] as const;
 
 /**
@@ -72,29 +72,27 @@ export class OnboardingComponent {
   readonly fechado = output<void>();
 
   readonly passos = PASSOS;
-  readonly sugestoes = [500, 1000, 5000];
+  /** Em reais. O 0 é o "Do zero": começar sem saldo é uma escolha válida, não um erro. */
+  readonly sugestoes = [0, 500, 1000, 5000];
   readonly confetes = CONFETES;
   readonly dicas = DICAS;
 
   readonly passoAtual = signal(0);
   readonly centavos = signal(0);
   readonly enviando = signal(false);
-  readonly tentouSalvar = signal(false);
   readonly erro = signal<string | null>(null);
   readonly fechando = signal(false);
   /** Para que lado o passo novo entra (a animação acompanha o sentido da navegação). */
   readonly direcao = signal<'frente' | 'tras'>('frente');
   /** Carteira criada: mostra a comemoração antes de fechar. */
   readonly comemorando = signal(false);
-  /** Incrementa a cada tentativa inválida, para a animação de "tremida" tocar de novo. */
-  readonly tremidas = signal(0);
 
   readonly ultimoPasso = computed(() => this.passoAtual() === PASSOS.length - 1);
   /** Progresso da linha que liga as etapas, de 0 a 1. */
   readonly progresso = computed(() => this.passoAtual() / (PASSOS.length - 1));
   readonly saldoTexto = computed(() => centavosParaTexto(this.centavos()));
-  readonly saldoValido = computed(() => this.centavos() >= SALDO_MINIMO_CENTAVOS);
-  readonly mostrarErroSaldo = computed(() => this.tentouSalvar() && !this.saldoValido());
+  /** Com zero a carteira nasce sem movimentação; acima disso, o valor vira o depósito inicial. */
+  readonly comecaZerada = computed(() => this.centavos() === 0);
 
   constructor() {
     afterNextRender(() => {
@@ -140,28 +138,10 @@ export class OnboardingComponent {
     evento?.preventDefault();
     if (this.enviando()) return;
 
-    this.tentouSalvar.set(true);
     this.erro.set(null);
-    if (!this.saldoValido()) {
-      this.tremidas.update((n) => n + 1);
-      this.tremerCampo();
-      return;
-    }
-
     this.enviando.set(true);
-    const saldo = this.centavos() / 100;
-    // O saldo inicial é registrado como um depósito: usa a categoria "Depósito" do backend
-    this.categoriaService
-      .listar('ENTRADA')
-      .pipe(
-        map((categorias) => {
-          const categoria = escolherCategoriaInicial(categorias);
-          if (!categoria) throw new Error(ERRO_SEM_CATEGORIA);
-          return categoria.movementCategoryId;
-        }),
-        switchMap((categoriaId) => this.carteiraService.criarCarteira(saldo, categoriaId)),
-      )
-      .subscribe({
+
+    this.criarCarteira(this.centavos() / 100).subscribe({
         next: (carteira) => {
           this.enviando.set(false);
           this.comemorando.set(true);
@@ -194,18 +174,20 @@ export class OnboardingComponent {
     if (evento.target === this.dialogo().nativeElement) this.fechar();
   }
 
-  /** Web Animations API: toca a tremida de novo a cada tentativa, sem recriar o campo (e perder o foco). */
-  private tremerCampo(): void {
-    const caixa = this.campoSaldo()?.nativeElement.closest<HTMLElement>('.saldo');
-    caixa?.animate?.(
-      [
-        { transform: 'translateX(0)' },
-        { transform: 'translateX(-8px)' },
-        { transform: 'translateX(7px)' },
-        { transform: 'translateX(-4px)' },
-        { transform: 'translateX(0)' },
-      ],
-      { duration: 380, easing: 'ease-out' },
+  /**
+   * Saldo zero: cria direto, sem categoria (o backend não registra movimentação).
+   * Acima de zero: o valor vira um depósito, então busca antes a categoria "Depósito".
+   */
+  private criarCarteira(saldo: number): Observable<CarteiraResponse> {
+    if (saldo === 0) return this.carteiraService.criarCarteira(0);
+
+    return this.categoriaService.listar('ENTRADA').pipe(
+      map((categorias) => {
+        const categoria = escolherCategoriaInicial(categorias);
+        if (!categoria) throw new Error(ERRO_SEM_CATEGORIA);
+        return categoria.movementCategoryId;
+      }),
+      switchMap((categoriaId) => this.carteiraService.criarCarteira(saldo, categoriaId)),
     );
   }
 

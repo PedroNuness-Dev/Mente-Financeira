@@ -24,7 +24,7 @@ export function mensagemErroCadastro(erro: HttpErrorResponse): string {
 
 export function mensagemErroCarteira(erro: HttpErrorResponse): string {
   if (erro.status === 0) return SEM_CONEXAO;
-  if (erro.status === 400) return 'Valor inválido. O saldo inicial precisa ser de pelo menos R$ 0,01.';
+  if (erro.status === 400) return 'Não foi possível usar esse valor como saldo inicial. Confira o número digitado e tente de novo.';
   if (erro.status === 409) return 'Sua carteira já foi configurada. Atualize a página para ver seu painel.';
   return 'Algo deu errado ao criar sua carteira. Tente novamente em instantes.';
 }

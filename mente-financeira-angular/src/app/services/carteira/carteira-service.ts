@@ -10,9 +10,13 @@ import { CarteiraCheck, CarteiraRequest, CarteiraResponse, DepositoRequest, Reti
 export class CarteiraService {
   private readonly http = inject(HttpClient);
 
-  /** Cria a carteira com o saldo inicial (em reais), registrado como depósito na categoria informada. */
-  criarCarteira(saldoInicial: number, categoriaId: number) {
-    const corpo: CarteiraRequest = { initialBalance: saldoInicial, initialMovementCategoryId: categoriaId };
+  /**
+   * Cria a carteira com o saldo inicial (em reais). Acima de zero, o backend registra um depósito
+   * na categoria informada; com saldo zero a categoria pode ficar de fora.
+   */
+  criarCarteira(saldoInicial: number, categoriaId?: number) {
+    const corpo: CarteiraRequest = { initialBalance: saldoInicial };
+    if (categoriaId !== undefined) corpo.initialMovementCategoryId = categoriaId;
     return this.http.post<CarteiraResponse>(`${API_URL}/api/user/wallet`, corpo);
   }
 
