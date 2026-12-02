@@ -34,34 +34,37 @@
     font-size: 0.92rem;
     color: var(--ink-soft);
   }
-
-  &__acao {
-    width: auto;
-  }
 }
 
-/* ---------- Painel ---------- */
+/* ---------- Painel: coluna única, os números do mês no topo ---------- */
 .painel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 21rem;
-  align-items: start;
-  gap: 1.25rem;
-
-  &__principal {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    min-width: 0;
-  }
-}
-
-/* ---------- Coluna lateral ---------- */
-.lateral {
-  position: sticky;
-  top: 6rem; /* fica abaixo da navbar flutuante ao rolar */
   display: flex;
   flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Cada linha distribui seus cards; se um card não aparece (sem dados), os outros ocupam o espaço */
+.linha {
+  display: grid;
   gap: 1rem;
+  align-items: start;
+
+  &--analises {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  }
+
+  &--categorias {
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  }
+
+  /* Últimas movimentações mais larga; destaques ao lado */
+  &--recentes {
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+
+    > :only-child {
+      grid-column: 1 / -1;
+    }
+  }
 }
 
 .comparativo {
@@ -160,14 +163,90 @@
   }
 }
 
-.secoes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+/* ---------- Mês em branco ---------- */
+.mes-vazio {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
 
-  &__largo {
-    grid-column: 1 / -1;
+  &__textos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    max-width: 40rem;
   }
+
+  &__titulo {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
+
+  &__texto {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+
+  &__acao {
+    width: auto;
+  }
+}
+
+/* ---------- Destaques do mês ---------- */
+.destaques {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  &__item {
+    --tom: var(--ink-faint);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.75rem 0.9rem;
+    border-left: 3px solid var(--tom);
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+
+    dt {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    dd {
+      display: flex;
+      flex-direction: column;
+
+      strong {
+        font-size: 1.05rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+
+      span {
+        font-size: 0.78rem;
+        color: var(--ink-soft);
+      }
+    }
+  }
+
+  &__numero {
+    font-size: 1.35rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.texto-bom {
+  color: var(--primary-light);
+}
+
+.texto-ruim {
+  color: var(--danger);
 }
 
 .uso {
@@ -222,48 +301,168 @@
 }
 
 /* ---------- Responsividade ---------- */
-/* Telas médias: a coluna lateral desce e vira uma faixa de 3 cards abaixo do painel */
 @media (max-width: 1180px) {
-  .painel {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .linha--recentes {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lateral {
-    position: static;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  }
-
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1181px) and (max-width: 1360px) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 720px) {
   .cabecalho__acoes {
     width: 100%;
+
+    .mf-acao {
+      flex: 1;
+      min-width: 0;
+    }
   }
 
-  .cabecalho__acao {
-    flex: 1;
-  }
-
-  .kpis,
-  .secoes {
+  .linha--analises,
+  .linha--categorias {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Os quatro números continuam em duas colunas: empilhados, ocupariam a tela inteira */
+  .kpis {
+    gap: 0.75rem;
   }
 
   .kpi {
     min-height: 0;
+    padding: 0.8rem 0.85rem;
 
     .mf-stat__icone {
       margin-bottom: 0.5rem;
+    }
+
+    .mf-stat__valor {
+      font-size: 1.15rem;
+    }
+
+    .mf-stat__rotulo small {
+      display: none;
+    }
+  }
+
+  .mes-vazio__acao {
+    width: 100%;
+  }
+}
+
+/* ---------- Barra flutuante de ações (só no celular, quando os botões do topo saem da tela) ---------- */
+.acoes-flutuantes {
+  display: none;
+}
+
+/* Celular (mesmo breakpoint do dock de navegação) */
+@media (max-width: 640px) {
+  :host {
+    /* Espaço para a barra flutuante não cobrir o fim do último card */
+    padding-bottom: 4.5rem;
+  }
+
+  /* Botões do topo em pílula: não se confundem com os cards de KPI logo abaixo */
+  .cabecalho {
+    margin-bottom: 0.5rem;
+  }
+
+  .cabecalho__acoes .mf-acao {
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.35rem 1.1rem 0.35rem 0.35rem;
+    border-radius: 999px;
+
+    .mf-acao__icone {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 50%;
+    }
+  }
+
+  .acoes-flutuantes {
+    position: fixed;
+    left: 50%;
+    bottom: calc(5.6rem + env(safe-area-inset-bottom));
+    z-index: 39; /* logo abaixo do dock de navegação */
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.35rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: 0 18px 40px -16px rgba(10, 20, 16, 0.6);
+    opacity: 0;
+    translate: -50% 1.25rem;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      translate var(--dur-slow) var(--ease-spring);
+
+    &--visivel {
+      opacity: 1;
+      translate: -50% 0;
+      pointer-events: auto;
+    }
+
+    &__botao {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      height: 2.75rem;
+      padding: 0 1.15rem 0 0.95rem;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform var(--dur-base) var(--ease-spring);
+
+      &:active {
+        transform: scale(0.96);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--primary-light);
+        outline-offset: 2px;
+      }
+
+      svg {
+        width: 1.05rem;
+        height: 1.05rem;
+      }
+
+      &--depositar {
+        background: var(--primary);
+        color: #fff;
+      }
+
+      &--retirar {
+        border-color: color-mix(in srgb, var(--accent-gold) 50%, transparent);
+        background: color-mix(in srgb, var(--accent-gold) 14%, var(--surface));
+        color: var(--ink);
+
+        svg {
+          color: var(--accent-gold);
+        }
+      }
+    }
+  }
+}
+
+/* Celular estreito: só o nome da ação, sem a linha de apoio */
+@media (max-width: 400px) {
+  .cabecalho__acoes .mf-acao {
+    padding-right: 0.8rem;
+
+    .mf-acao__textos span {
+      display: none;
     }
   }
 }

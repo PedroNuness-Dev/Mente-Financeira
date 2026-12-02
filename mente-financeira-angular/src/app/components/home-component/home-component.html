@@ -6,18 +6,28 @@
   </div>
 
   @if (temCarteira()) {
-    <div class="cabecalho__acoes">
-      <button type="button" class="mf-btn mf-btn--contorno cabecalho__acao" (click)="abrirMovimentacao('ENTRADA')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M17 7 7 17M17 17H7V7" />
-        </svg>
-        Depositar
+    <div #acoes class="cabecalho__acoes" role="group" aria-label="Movimentar a carteira">
+      <button type="button" class="mf-acao mf-acao--depositar" (click)="abrirMovimentacao('ENTRADA')">
+        <span class="mf-acao__icone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 7 7 17M17 17H7V7" />
+          </svg>
+        </span>
+        <span class="mf-acao__textos">
+          <strong>Depositar</strong>
+          <span>Registrar uma entrada</span>
+        </span>
       </button>
-      <button type="button" class="mf-btn mf-btn--primario cabecalho__acao" (click)="abrirMovimentacao('RETIRADA')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 17 17 7M7 7h10v10" />
-        </svg>
-        Retirar
+      <button type="button" class="mf-acao mf-acao--retirar" (click)="abrirMovimentacao('RETIRADA')">
+        <span class="mf-acao__icone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M7 7h10v10" />
+          </svg>
+        </span>
+        <span class="mf-acao__textos">
+          <strong>Retirar</strong>
+          <span>Registrar uma saída</span>
+        </span>
       </button>
     </div>
   }
@@ -31,7 +41,7 @@
           <div class="mf-esqueleto esqueleto--kpi"></div>
         }
       </div>
-      <div class="secoes">
+      <div class="linha linha--analises">
         @for (i of [1, 2, 3]; track i) {
           <div class="mf-esqueleto esqueleto--card"></div>
         }
@@ -53,219 +63,357 @@
 
   @case ('pronto') {
     @if (temCarteira()) {
-      <div class="painel">
-       <div class="painel__principal mf-stagger">
-        <!-- Números do mês -->
-        <section class="kpis" aria-label="Resumo do mês">
-          <article class="mf-stat mf-stat--destaque kpi">
-            <span class="mf-stat__icone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                <path d="M21 12h-5a2 2 0 0 0 0 4h5v-4z" />
-              </svg>
-            </span>
-            <strong class="mf-stat__valor" [appContagemMoeda]="saldo()"></strong>
-            <span class="mf-stat__rotulo">Saldo da carteira</span>
-          </article>
+      <div class="painel mf-stagger">
+      <!-- Números do mês -->
+      <section class="kpis" aria-label="Resumo do mês">
+        <article class="mf-stat mf-stat--destaque kpi">
+          <span class="mf-stat__icone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              <path d="M21 12h-5a2 2 0 0 0 0 4h5v-4z" />
+            </svg>
+          </span>
+          <strong class="mf-stat__valor" [appContagemMoeda]="saldo()"></strong>
+          <span class="mf-stat__rotulo">Saldo da carteira</span>
+        </article>
 
-          <article class="mf-stat kpi" style="--tom: var(--primary-light)">
-            <span class="mf-stat__icone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M17 7 7 17M17 17H7V7" />
-              </svg>
-            </span>
-            <strong class="mf-stat__valor" [appContagemMoeda]="entradas()"></strong>
-            <span class="mf-stat__rotulo">Entradas em {{ nomeMes }}</span>
-          </article>
+        <article class="mf-stat kpi" style="--tom: var(--primary-light)">
+          <span class="mf-stat__icone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 7 7 17M17 17H7V7" />
+            </svg>
+          </span>
+          <strong class="mf-stat__valor" [appContagemMoeda]="entradas()"></strong>
+          <span class="mf-stat__rotulo">Entradas em {{ nomeMes }}</span>
+        </article>
 
-          <article class="mf-stat kpi" style="--tom: var(--accent-gold)">
-            <span class="mf-stat__icone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 17 17 7M7 7h10v10" />
-              </svg>
-            </span>
-            <strong class="mf-stat__valor" [appContagemMoeda]="saidas()"></strong>
-            <span class="mf-stat__rotulo">Saídas em {{ nomeMes }}</span>
-          </article>
+        <article class="mf-stat kpi" style="--tom: var(--accent-gold)">
+          <span class="mf-stat__icone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7M7 7h10v10" />
+            </svg>
+          </span>
+          <strong class="mf-stat__valor" [appContagemMoeda]="saidas()"></strong>
+          <span class="mf-stat__rotulo">Saídas em {{ nomeMes }}</span>
+        </article>
 
-          <article class="mf-stat kpi" [style.--tom]="situacao().tom">
-            <span class="mf-stat__icone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 3v18h18" />
-                <path d="m7 14 4-4 3 3 5-6" />
-              </svg>
-            </span>
-            <span class="mf-stat__estado kpi__estado">
-              @switch (situacao().rotulo) {
-                @case ('Positivo') {
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-                }
-                @case ('Negativo') {
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01" /></svg>
-                }
-                @default {
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>
-                }
+        <article class="mf-stat kpi" [style.--tom]="situacao().tom">
+          <span class="mf-stat__icone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3v18h18" />
+              <path d="m7 14 4-4 3 3 5-6" />
+            </svg>
+          </span>
+          <span class="mf-stat__estado kpi__estado">
+            @switch (situacao().rotulo) {
+              @case ('Positivo') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
               }
-              {{ situacao().rotulo }}
-            </span>
-            <strong class="mf-stat__valor" [appContagemMoeda]="resultado()"></strong>
-            <span class="mf-stat__rotulo">Resultado do mês <small>(entradas − saídas)</small></span>
-          </article>
-        </section>
+              @case ('Negativo') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01" /></svg>
+              }
+              @default {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>
+              }
+            }
+            {{ situacao().rotulo }}
+          </span>
+          <strong class="mf-stat__valor" [appContagemMoeda]="resultado()"></strong>
+          <span class="mf-stat__rotulo">Resultado do mês <small>(entradas − saídas)</small></span>
+        </article>
+      </section>
 
-        <div class="secoes">
-          <!-- Quanto das entradas já foi gasto -->
-          <section class="mf-card" aria-labelledby="titulo-uso">
-            <header class="mf-card__cabecalho">
-              <h2 id="titulo-uso" class="mf-card__titulo">Uso das entradas</h2>
-              <span class="mf-card__apoio">{{ nomeMes }}</span>
-            </header>
-
-            @if (percentualGasto() !== null) {
-              <p class="uso__numero">
-                <strong>{{ percentualGasto() }}%</strong>
-                <span>do que entrou já foi gasto</span>
+        @if (mesVazio()) {
+          <!-- Mês sem nenhuma movimentação: um convite só, em vez de vários cards vazios -->
+          <section class="mf-card mes-vazio" aria-labelledby="titulo-mes-vazio">
+            <div class="mes-vazio__textos">
+              <h2 id="titulo-mes-vazio" class="mes-vazio__titulo">Seu mês de {{ nomeMes }} ainda está em branco</h2>
+              <p class="mes-vazio__texto">
+                Registre um depósito ou uma retirada e o painel começa a mostrar quanto já foi gasto, o seu ritmo
+                de gastos e para onde vai o seu dinheiro.
               </p>
-              <div
-                class="mf-meter uso__medidor"
-                [style.--tom]="tomUso()"
-                role="meter"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-valuenow]="percentualGasto()"
-                [attr.aria-label]="'Percentual das entradas já gasto: ' + percentualGasto() + '%'"
-              >
-                <div class="mf-meter__valor" [style.width.%]="percentualGasto()! > 100 ? 100 : percentualGasto()"></div>
-              </div>
-              <p class="uso__dica">
-                @if (percentualGasto()! > 100) {
-                  Você gastou mais do que entrou neste mês. Vale revisar as maiores categorias.
-                } @else if (percentualGasto()! >= 80) {
-                  Atenção: falta pouco para os gastos alcançarem as entradas do mês.
-                } @else {
-                  Seus gastos estão dentro do que entrou. Continue assim!
-                }
-              </p>
-            } @else {
-              <div class="mf-vazio">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M17 7 7 17M17 17H7V7" />
-                </svg>
-                <strong>Nenhuma entrada em {{ nomeMes }}</strong>
-                <span>Registre o que você recebeu para acompanhar quanto já foi gasto.</span>
-              </div>
-            }
+            </div>
+            <button type="button" class="mf-btn mf-btn--primario mes-vazio__acao" (click)="abrirMovimentacao('ENTRADA')">
+              Registrar o primeiro depósito
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
           </section>
+        } @else {
+          <div class="linha linha--analises">
+            <!-- Quanto das entradas já foi gasto -->
+            <section class="mf-card" aria-labelledby="titulo-uso">
+              <header class="mf-card__cabecalho">
+                <h2 id="titulo-uso" class="mf-card__titulo">Uso das entradas</h2>
+                <span class="mf-card__apoio">{{ nomeMes }}</span>
+              </header>
 
-          <!-- Saídas por categoria -->
-          <section class="mf-card" aria-labelledby="titulo-categorias">
-            <header class="mf-card__cabecalho">
-              <h2 id="titulo-categorias" class="mf-card__titulo">Para onde foi seu dinheiro</h2>
-              <span class="mf-card__apoio">saídas</span>
-            </header>
-
-            @if (gastosPorCategoria().length) {
-              <ul class="mf-rank">
-                @for (item of gastosPorCategoria(); track item.nome) {
-                  <li class="mf-rank__linha">
-                    <span class="mf-rank__nome">{{ item.nome }}</span>
-                    <span class="mf-rank__valor">{{ item.valor }}<small>{{ item.percentual }}%</small></span>
-                    <div class="mf-meter" style="--tom: var(--accent-gold)" aria-hidden="true">
-                      <div class="mf-meter__valor" [style.width.%]="item.percentual"></div>
-                    </div>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <div class="mf-vazio">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 3v9l6.5 3.5" />
-                </svg>
-                <strong>Nenhuma saída em {{ nomeMes }}</strong>
-                <span>Quando você registrar gastos, mostramos aqui o peso de cada categoria.</span>
-              </div>
-            }
-          </section>
-
-          <!-- Últimas movimentações -->
-          <section class="mf-card secoes__largo" aria-labelledby="titulo-ultimas">
-            <header class="mf-card__cabecalho">
-              <h2 id="titulo-ultimas" class="mf-card__titulo">Últimas movimentações</h2>
-              <a class="mf-link" routerLink="/movimentacoes">Ver todas</a>
-            </header>
-
-            @if (ultimas() === null) {
-              <div class="mf-vazio">
-                <strong>Não foi possível carregar</strong>
-                <span>Tente atualizar a página em instantes.</span>
-              </div>
-            } @else if (ultimasFormatadas().length) {
-              <ul class="mf-lista">
-                @for (mov of ultimasFormatadas(); track mov.id) {
-                  <li class="mf-lista__item">
-                    <span class="mf-lista__icone" [style.--tom]="mov.entrada ? 'var(--primary-light)' : 'var(--accent-gold)'">
-                      @if (mov.entrada) {
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7 7 17M17 17H7V7" /></svg>
-                      } @else {
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
-                      }
-                    </span>
-                    <span class="mf-lista__textos">
-                      <strong class="mf-lista__titulo">{{ mov.categoria }}</strong>
-                      <span class="mf-lista__apoio">{{ mov.entrada ? 'Entrada' : 'Saída' }} · {{ mov.data }}</span>
-                    </span>
-                    <span class="mf-lista__valor">{{ mov.valor }}</span>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <div class="mf-vazio">
-                <strong>Nenhuma movimentação ainda</strong>
-                <span>Suas entradas e saídas mais recentes aparecem aqui.</span>
-              </div>
-            }
-          </section>
-        </div>
-       </div>
-
-        <!-- Coluna lateral: comparação com o mês anterior -->
-        <aside class="lateral mf-stagger" aria-label="Análises rápidas">
-          <section class="mf-card" aria-labelledby="titulo-comparativo">
-            <header class="mf-card__cabecalho">
-              <h2 id="titulo-comparativo" class="mf-card__titulo">Comparado a {{ nomeMesAnterior }}</h2>
-            </header>
-
-            <ul class="comparativo">
-              @for (linha of linhasComparativo(); track linha.nome) {
-                <li class="comparativo__linha">
-                  <div class="comparativo__textos">
-                    <strong>{{ linha.nome }}</strong>
-                    <span>{{ formatarMoeda(linha.antes) }} em {{ nomeMesAnterior }}</span>
-                  </div>
-                  @if (linha.variacao === null) {
-                    <span class="variacao">sem base</span>
+              @if (percentualGasto() !== null) {
+                <p class="uso__numero">
+                  <strong>{{ percentualGasto() }}%</strong>
+                  <span>do que entrou já foi gasto</span>
+                </p>
+                <div
+                  class="mf-meter uso__medidor"
+                  [style.--tom]="tomUso()"
+                  role="meter"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="percentualGasto()"
+                  [attr.aria-label]="'Percentual das entradas já gasto: ' + percentualGasto() + '%'"
+                >
+                  <div class="mf-meter__valor" [style.width.%]="percentualGasto()! > 100 ? 100 : percentualGasto()"></div>
+                </div>
+                <p class="uso__dica">
+                  @if (percentualGasto()! > 100) {
+                    Você gastou mais do que entrou neste mês. Vale revisar as maiores categorias.
+                  } @else if (percentualGasto()! >= 80) {
+                    Atenção: falta pouco para os gastos alcançarem as entradas do mês.
                   } @else {
-                    <span class="variacao" [class]="'variacao--' + linha.tom">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [class.desce]="linha.variacao < 0">
-                        <path d="M12 19V5M6 11l6-6 6 6" />
-                      </svg>
-                      {{ linha.variacao > 0 ? '+' : '' }}{{ linha.variacao }}%
-                    </span>
+                    Seus gastos estão dentro do que entrou. Continue assim!
                   }
-                </li>
+                </p>
+              } @else {
+                <div class="mf-vazio">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 7 7 17M17 17H7V7" />
+                  </svg>
+                  <strong>Nenhuma entrada em {{ nomeMes }}</strong>
+                  <span>Registre o que você recebeu para acompanhar quanto já foi gasto.</span>
+                </div>
               }
-            </ul>
-          </section>
+            </section>
 
-        </aside>
+            @if (saidas() > 0) {
+              <!-- Ritmo de gastos: média por dia e projeção do mês -->
+              <section class="mf-card" aria-labelledby="titulo-ritmo">
+                <header class="mf-card__cabecalho">
+                  <h2 id="titulo-ritmo" class="mf-card__titulo">Ritmo de gastos</h2>
+                  <span class="mf-card__apoio">dia {{ ritmo().diaAtual }} de {{ ritmo().diasNoMes }}</span>
+                </header>
+
+                <p class="uso__numero">
+                  <strong>{{ formatarMoeda(ritmo().mediaDiaria) }}</strong>
+                  <span>por dia, em média</span>
+                </p>
+                <div
+                  class="mf-meter uso__medidor"
+                  style="--tom: var(--primary-light)"
+                  role="meter"
+                  aria-valuemin="0"
+                  [attr.aria-valuemax]="ritmo().diasNoMes"
+                  [attr.aria-valuenow]="ritmo().diaAtual"
+                  [attr.aria-label]="'Dias passados do mês: ' + ritmo().diaAtual + ' de ' + ritmo().diasNoMes"
+                >
+                  <div class="mf-meter__valor" [style.width.%]="(ritmo().diaAtual / ritmo().diasNoMes) * 100"></div>
+                </div>
+                <p class="uso__dica">
+                  @if (ritmo().mostrarProjecao) {
+                    Nesse ritmo, as saídas de {{ nomeMes }} chegam a <strong>{{ formatarMoeda(ritmo().projecaoSaidas) }}</strong>
+                    e o mês fecha em
+                    <strong [class]="ritmo().projecaoResultado < 0 ? 'texto-ruim' : 'texto-bom'">{{ formatarMoeda(ritmo().projecaoResultado) }}</strong>.
+                  } @else {
+                    A projeção de como o mês fecha aparece a partir do dia {{ diaMinimoProjecao }}.
+                  }
+                </p>
+              </section>
+            }
+
+            @if (mostrarComparativo()) {
+              <section class="mf-card" aria-labelledby="titulo-comparativo">
+                <header class="mf-card__cabecalho">
+                  <h2 id="titulo-comparativo" class="mf-card__titulo">Comparado a {{ nomeMesAnterior }}</h2>
+                </header>
+
+                <ul class="comparativo">
+                  @for (linha of linhasComparativo(); track linha.nome) {
+                    <li class="comparativo__linha">
+                      <div class="comparativo__textos">
+                        <strong>{{ linha.nome }}</strong>
+                        <span>{{ formatarMoeda(linha.antes) }} em {{ nomeMesAnterior }}</span>
+                      </div>
+                      @if (linha.variacao === null) {
+                        <span class="variacao">sem dados</span>
+                      } @else {
+                        <span class="variacao" [class]="'variacao--' + linha.tom">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [class.desce]="linha.variacao < 0">
+                            <path d="M12 19V5M6 11l6-6 6 6" />
+                          </svg>
+                          {{ linha.variacao > 0 ? '+' : '' }}{{ linha.variacao }}%
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
+
+          <div class="linha linha--categorias">
+            <!-- Saídas por categoria -->
+            <section class="mf-card" aria-labelledby="titulo-categorias">
+              <header class="mf-card__cabecalho">
+                <h2 id="titulo-categorias" class="mf-card__titulo">Para onde foi seu dinheiro</h2>
+                <span class="mf-card__apoio">saídas</span>
+              </header>
+
+              @if (gastosPorCategoria().length) {
+                <ul class="mf-rank">
+                  @for (item of gastosPorCategoria(); track item.nome) {
+                    <li class="mf-rank__linha">
+                      <span class="mf-rank__nome">{{ item.nome }}</span>
+                      <span class="mf-rank__valor">{{ item.valor }}<small>{{ item.percentual }}%</small></span>
+                      <div class="mf-meter" style="--tom: var(--accent-gold)" aria-hidden="true">
+                        <div class="mf-meter__valor" [style.width.%]="item.percentual"></div>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <div class="mf-vazio">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 3v9l6.5 3.5" />
+                  </svg>
+                  <strong>Nenhuma saída em {{ nomeMes }}</strong>
+                  <span>Quando você registrar gastos, mostramos aqui o peso de cada categoria.</span>
+                </div>
+              }
+            </section>
+
+            @if (entradasPorCategoria().length) {
+              <!-- Entradas por categoria -->
+              <section class="mf-card" aria-labelledby="titulo-origem">
+                <header class="mf-card__cabecalho">
+                  <h2 id="titulo-origem" class="mf-card__titulo">De onde veio seu dinheiro</h2>
+                  <span class="mf-card__apoio">entradas</span>
+                </header>
+
+                <ul class="mf-rank">
+                  @for (item of entradasPorCategoria(); track item.nome) {
+                    <li class="mf-rank__linha">
+                      <span class="mf-rank__nome">{{ item.nome }}</span>
+                      <span class="mf-rank__valor">{{ item.valor }}<small>{{ item.percentual }}%</small></span>
+                      <div class="mf-meter" style="--tom: var(--primary-light)" aria-hidden="true">
+                        <div class="mf-meter__valor" [style.width.%]="item.percentual"></div>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
+        }
+
+        @if (!semHistorico()) {
+          <div class="linha linha--recentes">
+            <!-- Últimas movimentações -->
+            <section class="mf-card" aria-labelledby="titulo-ultimas">
+              <header class="mf-card__cabecalho">
+                <h2 id="titulo-ultimas" class="mf-card__titulo">Últimas movimentações</h2>
+                <a class="mf-link" routerLink="/movimentacoes">Ver todas</a>
+              </header>
+
+              @if (ultimas() === null) {
+                <div class="mf-vazio">
+                  <strong>Não foi possível carregar</strong>
+                  <span>Tente atualizar a página em instantes.</span>
+                </div>
+              } @else if (ultimasFormatadas().length) {
+                <ul class="mf-lista">
+                  @for (mov of ultimasFormatadas(); track mov.id) {
+                    <li class="mf-lista__item">
+                      <span class="mf-lista__icone" [style.--tom]="mov.entrada ? 'var(--primary-light)' : 'var(--accent-gold)'">
+                        @if (mov.entrada) {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7 7 17M17 17H7V7" /></svg>
+                        } @else {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
+                        }
+                      </span>
+                      <span class="mf-lista__textos">
+                        <strong class="mf-lista__titulo">{{ mov.categoria }}</strong>
+                        <span class="mf-lista__apoio">{{ mov.entrada ? 'Entrada' : 'Saída' }} · {{ mov.data }}</span>
+                      </span>
+                      <span class="mf-lista__valor">{{ mov.valor }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <div class="mf-vazio">
+                  <strong>Nenhuma movimentação ainda</strong>
+                  <span>Suas entradas e saídas mais recentes aparecem aqui.</span>
+                </div>
+              }
+            </section>
+
+            @if (destaques(); as d) {
+              @if (d.quantidade > 0) {
+                <!-- Destaques do mês: maior entrada, maior saída e quantas movimentações -->
+                <section class="mf-card" aria-labelledby="titulo-destaques">
+                  <header class="mf-card__cabecalho">
+                    <h2 id="titulo-destaques" class="mf-card__titulo">Destaques de {{ nomeMes }}</h2>
+                  </header>
+
+                  <dl class="destaques">
+                    <div class="destaques__item">
+                      <dt>Movimentações no mês</dt>
+                      <dd class="destaques__numero">{{ d.quantidade }}</dd>
+                    </div>
+                    @if (d.maiorEntrada; as mov) {
+                      <div class="destaques__item" style="--tom: var(--primary-light)">
+                        <dt>Maior entrada</dt>
+                        <dd>
+                          <strong>{{ formatarMoeda(mov.movedAmount) }}</strong>
+                          <span>{{ mov.movementCategory.name }} · {{ formatarDataCurta(mov.executionDate) }}</span>
+                        </dd>
+                      </div>
+                    }
+                    @if (d.maiorSaida; as mov) {
+                      <div class="destaques__item" style="--tom: var(--accent-gold)">
+                        <dt>Maior saída</dt>
+                        <dd>
+                          <strong>{{ formatarMoeda(mov.movedAmount) }}</strong>
+                          <span>{{ mov.movementCategory.name }} · {{ formatarDataCurta(mov.executionDate) }}</span>
+                        </dd>
+                      </div>
+                    }
+                  </dl>
+                </section>
+              }
+            }
+          </div>
+        }
       </div>
     } @else {
       <!-- Sem carteira: convite para a configuração inicial -->
       <app-convite-carteira (configurar)="abrirOnboarding()" />
     }
   }
+}
+
+<!-- Celular: quando os botões do topo saem da tela, uma barra com as duas ações sobe acima do dock -->
+@if (temCarteira() && estado() === 'pronto') {
+  <div
+    class="acoes-flutuantes"
+    [class.acoes-flutuantes--visivel]="!acoesVisiveis()"
+    [inert]="acoesVisiveis()"
+    role="group"
+    aria-label="Movimentar a carteira"
+  >
+    <button type="button" class="acoes-flutuantes__botao acoes-flutuantes__botao--depositar" (click)="abrirMovimentacao('ENTRADA')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17 7 7 17M17 17H7V7" />
+      </svg>
+      Depositar
+    </button>
+    <button type="button" class="acoes-flutuantes__botao acoes-flutuantes__botao--retirar" (click)="abrirMovimentacao('RETIRADA')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 17 17 7M7 7h10v10" />
+      </svg>
+      Retirar
+    </button>
+  </div>
 }
 
 @if (mostrarOnboarding()) {

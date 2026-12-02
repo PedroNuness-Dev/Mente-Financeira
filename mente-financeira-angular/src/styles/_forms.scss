@@ -331,6 +331,111 @@
   }
 }
 
+/* ---------- Botão de ação principal da carteira (Depositar / Retirar) ----------
+   Maior que o .mf-btn, com a seta da ação (a mesma dos KPIs e da lista) e uma linha de apoio.
+   Uso: <button class="mf-acao mf-acao--depositar"> <span class="mf-acao__icone">…</span>
+        <span class="mf-acao__textos"><strong>Depositar</strong><span>Guardar dinheiro</span></span> */
+.mf-acao {
+  --acao-fundo: var(--primary);
+  --acao-texto: #fff;
+  --acao-apoio: rgba(255, 255, 255, 0.78);
+  --acao-icone-fundo: rgba(255, 255, 255, 0.16);
+  --acao-icone-cor: #fff;
+  --acao-borda: transparent;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 4rem;
+  padding: 0.55rem 1.25rem 0.55rem 0.55rem;
+  border: 1px solid var(--acao-borda);
+  border-radius: var(--radius-lg);
+  background: var(--acao-fundo);
+  color: var(--acao-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      var(--shadow-card),
+      0 14px 28px -14px color-mix(in srgb, var(--acao-fundo) 80%, transparent);
+  }
+
+  &:active {
+    transform: scale(0.98);
+    transition-duration: 80ms;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 3px;
+  }
+
+  /* Mesmo padrão dos ícones dos cards (.mf-stat__icone), um pouco maior */
+  &__icone {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: var(--radius-md);
+    background: var(--acao-icone-fundo);
+    color: var(--acao-icone-cor);
+
+    svg {
+      width: 1.3rem;
+      height: 1.3rem;
+      transition: transform var(--dur-base) var(--ease-spring);
+    }
+  }
+
+  /* A seta "anda" na direção da ação: para dentro ao depositar, para fora ao retirar */
+  &:hover &__icone svg,
+  &:focus-visible &__icone svg {
+    transform: translate(-2px, 2px);
+  }
+
+  &__textos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+
+    strong {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--acao-apoio);
+    }
+  }
+
+  /* Retirar: superfície com tom dourado (a cor das saídas no painel) */
+  &--retirar {
+    --acao-fundo: color-mix(in srgb, var(--accent-gold) 12%, var(--surface));
+    --acao-texto: var(--ink);
+    --acao-apoio: var(--ink-soft);
+    --acao-icone-fundo: color-mix(in srgb, var(--accent-gold) 20%, transparent);
+    --acao-icone-cor: var(--accent-gold);
+    --acao-borda: color-mix(in srgb, var(--accent-gold) 50%, transparent);
+
+    &:hover .mf-acao__icone svg,
+    &:focus-visible .mf-acao__icone svg {
+      transform: translate(2px, -2px);
+    }
+  }
+}
+
 /* ---------- Link com sublinhado animado ---------- */
 .mf-link {
   padding: 0;

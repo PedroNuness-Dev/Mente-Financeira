@@ -3,7 +3,6 @@ import { AuthComponent } from './components/auth-component/auth-component';
 import { LoginComponent } from './components/login-component/login-component';
 import { CadastroComponent } from './components/cadastro-component/cadastro-component';
 import { LayoutComponent } from './components/layout-component/layout-component';
-import { HomeComponent } from './components/home-component/home-component';
 import { authGuard, guestGuard } from './auth.guard';
 
 export const routes: Routes = [
@@ -24,8 +23,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     canActivateChild: [authGuard],
     children: [
-      { path: 'home', component: HomeComponent },
-      // As abas carregam sob demanda: o pacote inicial fica só com login, layout e visão geral
+      // As abas carregam sob demanda: o pacote inicial fica só com o login e o layout.
+      // A visão geral abre logo depois do login, enquanto a splash cobre a tela.
+      {
+        path: 'home',
+        loadComponent: () => import('./components/home-component/home-component').then((m) => m.HomeComponent),
+      },
       {
         path: 'movimentacoes',
         loadComponent: () =>

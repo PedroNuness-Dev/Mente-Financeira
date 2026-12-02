@@ -28,6 +28,10 @@ describe('HomeComponent', () => {
     req.params.get('finalDate') === iso(new Date(ref.getFullYear(), ref.getMonth() + 1, 0));
   const urlAnalise = analiseDoMes(hoje);
   const urlAnterior = analiseDoMes(anterior);
+  /** Últimas movimentações: sem filtro de datas. */
+  const urlUltimas = (req: HttpRequest<unknown>) => req.url === API && !req.params.has('initialDate');
+  /** Destaques: movimentações do mês ordenadas por valor. */
+  const urlDestaques = (req: HttpRequest<unknown>) => req.url === API && req.params.get('sort') === 'movedAmount,desc';
 
   const analise = (parcial: Partial<AnaliseMensal>): AnaliseMensal => ({
     totalAmount: 0,
@@ -65,6 +69,7 @@ describe('HomeComponent', () => {
     localStorage.clear();
     // O mês anterior é buscado sempre que há carteira; responde vazio onde o teste não liga para ele
     httpMock.match(urlAnterior).forEach((req) => req.flush(analise({})));
+    httpMock.match(urlDestaques).forEach((req) => req.flush({ content: [] }));
     httpMock.verify();
   });
 
@@ -92,7 +97,7 @@ describe('HomeComponent', () => {
   it('formata as últimas movimentações que chegam com data ISO', async () => {
     responderCarteira(true, 100);
     httpMock.expectOne(urlAnalise).flush(analise({}));
-    httpMock.expectOne((req) => req.url === API).flush({
+    httpMock.expectOne(urlUltimas).flush({
       content: [
         {
           movementId: 7,
@@ -126,7 +131,7 @@ describe('HomeComponent', () => {
         ],
       }),
     );
-    httpMock.expectOne((req) => req.url === API).flush({ content: [] });
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
     await fixture.whenStable();
 
     expect(component.gastosPorCategoria().map((c) => c.nome)).toEqual(['Mercado', 'Lazer']);
@@ -136,7 +141,7 @@ describe('HomeComponent', () => {
   it('sem entradas no mês, não calcula percentual gasto', async () => {
     responderCarteira(true, 100);
     httpMock.expectOne(urlAnalise).flush(analise({ withdrawal: 50 }));
-    httpMock.expectOne((req) => req.url === API).flush({ content: [] });
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
     await fixture.whenStable();
 
     expect(component.percentualGasto()).toBeNull();
@@ -200,7 +205,7 @@ describe('HomeComponent', () => {
   it('se as últimas movimentações falharem, o resto do painel continua de pé', async () => {
     responderCarteira(true, 10);
     httpMock.expectOne(urlAnalise).flush(analise({}));
-    httpMock.expectOne((req) => req.url === API).flush(null, { status: 500, statusText: 'Erro' });
+    httpMock.expectOne(urlUltimas).flush(null, { status: 500, statusText: 'Erro' });
     await fixture.whenStable();
 
     expect(component.estado()).toBe('pronto');
@@ -218,7 +223,7 @@ describe('HomeComponent', () => {
   it('compara as saídas com o mês anterior', async () => {
     responderCarteira(true, 400);
     httpMock.expectOne(urlAnalise).flush(analise({ income: 1000, withdrawal: 600 }));
-    httpMock.expectOne((req) => req.url === API).flush({ content: [] });
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
     httpMock.expectOne(urlAnterior).flush(analise({ income: 1000, withdrawal: 400 }));
     await fixture.whenStable();
 
@@ -228,12 +233,90 @@ describe('HomeComponent', () => {
   it('se o mês anterior falhar, o comparativo fica sem base', async () => {
     responderCarteira(true, 100);
     httpMock.expectOne(urlAnalise).flush(analise({ income: 100 }));
-    httpMock.expectOne((req) => req.url === API).flush({ content: [] });
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
     httpMock.expectOne(urlAnterior).flush(null, { status: 500, statusText: 'Erro' });
     await fixture.whenStable();
 
     expect(component.analiseAnterior()).toBeNull();
     expect(component.comparativo().saidas).toBeNull();
+    expect(component.mostrarComparativo()).toBe(false);
     expect(component.estado()).toBe('pronto');
+  });
+
+  it('esconde o comparativo quando o mês anterior não teve movimentação', async () => {
+    responderCarteira(true, 100);
+    httpMock.expectOne(urlAnalise).flush(analise({ income: 100 }));
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
+    httpMock.expectOne(urlAnterior).flush(analise({}));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.mostrarComparativo()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#titulo-comparativo')).toBeNull();
+  });
+
+  it('mostra o comparativo quando o mês anterior teve movimentação', async () => {
+    responderCarteira(true, 100);
+    httpMock.expectOne(urlAnalise).flush(analise({ income: 100 }));
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
+    httpMock.expectOne(urlAnterior).flush(analise({ income: 80 }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('#titulo-comparativo')).not.toBeNull();
+  });
+
+  it('mês sem entradas nem saídas mostra um convite só, sem os cards de análise', async () => {
+    responderCarteira(true, 50);
+    httpMock.expectOne(urlAnalise).flush(analise({}));
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(component.mesVazio()).toBe(true);
+    expect(el.querySelector('#titulo-mes-vazio')).not.toBeNull();
+    expect(el.querySelector('#titulo-uso')).toBeNull();
+    expect(el.querySelector('#titulo-categorias')).toBeNull();
+  });
+
+  it('monta os destaques do mês com a maior entrada, a maior saída e o total', async () => {
+    responderCarteira(true, 100);
+    httpMock.expectOne(urlAnalise).flush(analise({ income: 300, withdrawal: 120 }));
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
+    const categoria = { movementCategoryId: 1, name: 'Salário', movementType: null };
+    const mov = (movementId: number, movementType: 'ENTRADA' | 'RETIRADA', movedAmount: number) => ({
+      movementId, movementType, movedAmount, executionDate: '2026-12-01T10:00:00', movementCategory: categoria, description: 'x',
+    });
+    httpMock.expectOne(urlDestaques).flush({
+      content: [mov(1, 'ENTRADA', 300), mov(2, 'RETIRADA', 90), mov(3, 'RETIRADA', 30)],
+      page: { size: 50, number: 0, totalElements: 3, totalPages: 1 },
+    });
+    await fixture.whenStable();
+
+    expect(component.destaques()?.quantidade).toBe(3);
+    expect(component.destaques()?.maiorEntrada?.movementId).toBe(1);
+    expect(component.destaques()?.maiorSaida?.movementId).toBe(2);
+  });
+  it('a barra flutuante de ações só fica ativa quando os botões do topo saem da tela', async () => {
+    responderCarteira(true, 100);
+    httpMock.expectOne(urlAnalise).flush(analise({ income: 100 }));
+    httpMock.expectOne(urlUltimas).flush({ content: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const barra = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.acoes-flutuantes')!;
+
+    // Botões do topo visíveis: a barra fica escondida e fora do foco do teclado
+    expect(barra().classList).not.toContain('acoes-flutuantes--visivel');
+    expect(barra().inert).toBe(true);
+
+    component.acoesVisiveis.set(false);
+    fixture.detectChanges();
+
+    expect(barra().classList).toContain('acoes-flutuantes--visivel');
+    expect(barra().inert).toBe(false);
+
+    barra().querySelector<HTMLButtonElement>('.acoes-flutuantes__botao--retirar')!.click();
+    expect(component.tipoMovimentacao()).toBe('RETIRADA');
   });
 });

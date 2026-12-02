@@ -4,6 +4,9 @@ import { map } from 'rxjs';
 import { API_URL } from '../../api';
 import { AnaliseMensal } from '../../interfaces/movimentacao/AnaliseMensal';
 import { Movimentacao, Pagina } from '../../interfaces/movimentacao/Movimentacao';
+
+/** Campos de ordenação que o backend aceita (os outros respondem 400). */
+export type OrdenacaoMovimentacoes = 'executionDate,desc' | 'movedAmount,desc';
 import { formatarDataIso } from '../../utils/formatar-data';
 
 @Injectable({
@@ -27,6 +30,22 @@ export class MovimentacaoService {
   analisarMes(mes: number, ano: number) {
     // Dia 0 do mês seguinte = último dia deste mês
     return this.analisarPeriodo(new Date(ano, mes - 1, 1), new Date(ano, mes, 0));
+  }
+
+  /**
+   * Uma página das movimentações de um período (datas inclusivas). Devolve a página
+   * inteira, com `page.totalElements`, para quem precisa contar quantas houve.
+   */
+  buscarDoPeriodo(inicio: Date, fim: Date, tamanho: number, ordenacao: OrdenacaoMovimentacoes = 'executionDate,desc') {
+    return this.http.get<Pagina<Movimentacao>>(this.url, {
+      params: {
+        initialDate: formatarDataIso(inicio),
+        finalDate: formatarDataIso(fim),
+        page: 0,
+        size: tamanho,
+        sort: ordenacao,
+      },
+    });
   }
 
   /** As movimentações mais recentes (o backend ordena da mais nova para a mais antiga). */

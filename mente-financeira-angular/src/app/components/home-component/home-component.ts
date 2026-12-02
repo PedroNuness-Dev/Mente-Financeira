@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { SplashService } from '../../services/splash/splash-service';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -12,6 +12,7 @@ import { NovaMovimentacaoComponent } from '../nova-movimentacao-component/nova-m
 import { OnboardingComponent } from '../onboarding-component/onboarding-component';
 import { ConviteCarteiraComponent } from '../convite-carteira-component/convite-carteira-component';
 import { ContagemMoedaDirective } from '../../directives/contagem-moeda.directive';
+import { calcularRitmo, DestaquesDoMes, DIA_MINIMO_PROJECAO, encontrarDestaques, temBaseComparativo } from '../../utils/resumo-mes';
 import { formatarMoeda } from '../../utils/formatar-moeda';
 import { formatarDataCurta, formatarDataPorExtenso } from '../../utils/formatar-data';
 
@@ -19,6 +20,8 @@ type Estado = 'carregando' | 'erro' | 'pronto';
 
 const MAX_CATEGORIAS = 6;
 const QTD_ULTIMAS = 5;
+/** Quantas movimentações do mês buscar (as maiores primeiro) para achar os destaques. */
+const QTD_DESTAQUES = 50;
 
 /**
  * Visão geral: resumo financeiro do mês atual.
@@ -51,6 +54,14 @@ export class HomeComponent implements OnInit {
   /** Modal de configuração inicial: o estado mora no serviço, para sobreviver à troca de abas. */
   readonly mostrarOnboarding = this.onboarding.aberto;
   readonly temCarteira = signal(false);
+  /** Maior entrada/saída e quantidade de movimentações do mês. null = ainda não carregou (ou falhou). */
+  readonly destaques = signal<(DestaquesDoMes & { quantidade: number }) | null>(null);
+  /**
+   * Se os botões Depositar/Retirar do topo estão na tela. Quando saem (ao rolar no celular),
+   * a barra flutuante com as mesmas ações aparece acima do dock.
+   */
+  readonly acoesVisiveis = signal(true);
+  private readonly acoes = viewChild<ElementRef<HTMLElement>>('acoes');
   /** Tipo do diálogo de depósito/retirada aberto (null = fechado). */
   readonly tipoMovimentacao = signal<TipoMovimentacao | null>(null);
 
@@ -112,17 +123,18 @@ export class HomeComponent implements OnInit {
 
 
   /** Saídas por categoria, da maior para a menor. */
-  readonly gastosPorCategoria = computed(() =>
-    (this.analise()?.categoryBreakdown ?? [])
-      .filter((item) => item.movementType === 'RETIRADA')
-      .sort((a, b) => b.totalAmount - a.totalAmount)
-      .slice(0, MAX_CATEGORIAS)
-      .map((item) => ({
-        nome: item.movementCategory.name,
-        valor: formatarMoeda(item.totalAmount),
-        percentual: Math.round(item.percentage),
-      })),
-  );
+  readonly gastosPorCategoria = computed(() => this.rankingPorCategoria('RETIRADA'));
+  /** Entradas por categoria, da maior para a menor. */
+  readonly entradasPorCategoria = computed(() => this.rankingPorCategoria('ENTRADA'));
+
+  /** Nenhuma entrada nem saída no mês: a home mostra um convite só, em vez de vários cards vazios. */
+  readonly mesVazio = computed(() => this.entradas() === 0 && this.saidas() === 0);
+  /** Nenhuma movimentação em lugar nenhum (nem de meses anteriores): a lista de últimas some junto. */
+  readonly semHistorico = computed(() => this.mesVazio() && this.ultimas()?.length === 0);
+  /** O comparativo só aparece se o mês anterior teve movimentação (senão seria "sem base" em tudo). */
+  readonly mostrarComparativo = computed(() => temBaseComparativo(this.analiseAnterior()));
+  readonly ritmo = computed(() => calcularRitmo(this.entradas(), this.saidas(), this.hoje));
+  readonly diaMinimoProjecao = DIA_MINIMO_PROJECAO;
 
   readonly ultimasFormatadas = computed(() =>
     (this.ultimas() ?? []).map((mov) => {
@@ -149,6 +161,21 @@ export class HomeComponent implements OnInit {
       }
     });
   }
+
+  /** Observa os botões do topo; sem IntersectionObserver (ex.: testes), eles contam como visíveis. */
+  private readonly observarAcoes = effect((onCleanup) => {
+    const elemento = this.acoes()?.nativeElement;
+    if (!elemento || typeof IntersectionObserver === 'undefined') {
+      this.acoesVisiveis.set(true);
+      return;
+    }
+    // A margem de cima desconta a barra superior, que fica por cima do conteúdo
+    const observador = new IntersectionObserver(([entrada]) => this.acoesVisiveis.set(entrada.isIntersecting), {
+      rootMargin: '-72px 0px 0px 0px',
+    });
+    observador.observe(elemento);
+    onCleanup(() => observador.disconnect());
+  });
 
   get primeiroNome(): string {
     return this.usuario()?.name.split(' ')[0] ?? '';
@@ -182,6 +209,7 @@ export class HomeComponent implements OnInit {
         if (check.haveWallet) {
           this.carregarUltimas();
           this.carregarMesAnterior();
+          this.carregarDestaques();
         }
       },
       error: () => this.estado.set('erro'),
@@ -212,6 +240,39 @@ export class HomeComponent implements OnInit {
   }
 
   formatarMoeda = formatarMoeda;
+  formatarDataCurta = formatarDataCurta;
+
+  private rankingPorCategoria(tipo: TipoMovimentacao) {
+    return (this.analise()?.categoryBreakdown ?? [])
+      .filter((item) => item.movementType === tipo)
+      .sort((a, b) => b.totalAmount - a.totalAmount)
+      .slice(0, MAX_CATEGORIAS)
+      .map((item) => ({
+        nome: item.movementCategory.name,
+        valor: formatarMoeda(item.totalAmount),
+        percentual: Math.round(item.percentage),
+      }));
+  }
+
+  /** Destaques do mês: busca as maiores movimentações do mês (o backend ordena por valor). */
+  private carregarDestaques(): void {
+    const inicio = new Date(this.hoje.getFullYear(), this.hoje.getMonth(), 1);
+    const fim = new Date(this.hoje.getFullYear(), this.hoje.getMonth() + 1, 0);
+    this.movimentacaoService
+      .buscarDoPeriodo(inicio, fim, QTD_DESTAQUES, 'movedAmount,desc')
+      .pipe(catchError(() => of(null)))
+      .subscribe((pagina) => {
+        if (!pagina) {
+          this.destaques.set(null);
+          return;
+        }
+        const conteudo = pagina.content ?? [];
+        this.destaques.set({
+          ...encontrarDestaques(conteudo),
+          quantidade: pagina.page?.totalElements ?? conteudo.length,
+        });
+      });
+  }
 
   private carregarMesAnterior(): void {
     // Comparativo é complementar: se falhar, o card só mostra que não há base

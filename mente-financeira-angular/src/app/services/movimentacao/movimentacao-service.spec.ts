@@ -59,4 +59,14 @@ describe('MovimentacaoService', () => {
 
     expect(resultado).toEqual([{ movementId: 1 }]);
   });
+  it('busca as movimentações de um período ordenadas por valor, com o tamanho pedido', () => {
+    service.buscarDoPeriodo(new Date(2026, 11, 1), new Date(2026, 11, 31), 50, 'movedAmount,desc').subscribe();
+
+    const req = httpMock.expectOne((r) => r.url === API);
+    expect(req.request.params.get('initialDate')).toBe('2026-12-01');
+    expect(req.request.params.get('finalDate')).toBe('2026-12-31');
+    expect(req.request.params.get('size')).toBe('50');
+    expect(req.request.params.get('sort')).toBe('movedAmount,desc');
+    req.flush({ content: [], page: { size: 50, number: 0, totalElements: 0, totalPages: 0 } });
+  });
 });

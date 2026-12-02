@@ -13,7 +13,16 @@ export interface Movimentacao {
   description: string;
 }
 
+/** Metadados do PagedModel do Spring (campo `page`). */
+export interface MetadadosPagina {
+  size: number;
+  number: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 /** Só o que usamos da página do Spring (o restante do envelope varia entre versões). */
 export interface Pagina<T> {
   content: T[];
+  page?: MetadadosPagina;
 }
