@@ -10,6 +10,7 @@ import { AnaliseMensal } from '../../interfaces/movimentacao/AnaliseMensal';
 import { Movimentacao, TipoMovimentacao } from '../../interfaces/movimentacao/Movimentacao';
 import { NovaMovimentacaoComponent } from '../nova-movimentacao-component/nova-movimentacao-component';
 import { OnboardingComponent } from '../onboarding-component/onboarding-component';
+import { ConviteCarteiraComponent } from '../convite-carteira-component/convite-carteira-component';
 import { ContagemMoedaDirective } from '../../directives/contagem-moeda.directive';
 import { formatarMoeda } from '../../utils/formatar-moeda';
 import { formatarDataCurta, formatarDataPorExtenso } from '../../utils/formatar-data';
@@ -26,7 +27,7 @@ const QTD_ULTIMAS = 5;
  */
 @Component({
   selector: 'app-home-component',
-  imports: [OnboardingComponent, NovaMovimentacaoComponent, ContagemMoedaDirective, RouterLink],
+  imports: [OnboardingComponent, ConviteCarteiraComponent, NovaMovimentacaoComponent, ContagemMoedaDirective, RouterLink],
   templateUrl: './home-component.html',
   styleUrl: './home-component.scss',
 })

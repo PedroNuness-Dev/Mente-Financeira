@@ -1,0 +1,60 @@
+<section class="convite" aria-labelledby="titulo-convite">
+  <div class="convite__textos">
+    <span class="mf-eyebrow">Primeiro passo</span>
+    <h2 id="titulo-convite" class="convite__titulo">Vamos configurar sua carteira</h2>
+    <p class="convite__texto">
+      Leva menos de um minuto. Depois disso, seu painel começa a mostrar entradas, saídas e o resultado do mês.
+    </p>
+
+    <ol class="passos">
+      @for (passo of passos; track passo.titulo; let i = $index) {
+        <li class="passo">
+          <span class="passo__numero" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="passo__textos">
+            <strong>{{ passo.titulo }}</strong>
+            <span>{{ passo.texto }}</span>
+          </span>
+        </li>
+      }
+    </ol>
+
+    <button type="button" class="mf-btn mf-btn--primario convite__acao" (click)="configurar.emit()">
+      Configurar carteira
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Mascote aguardando a configuração e, ao lado, prévias do painel (decorativo, valores ainda vazios) -->
+  <div class="cena" aria-hidden="true">
+    <div class="cena__palco">
+      <span class="mf-mancha cena__fundo"></span>
+      <img class="cena__mascote" src="marca/mascote-aguardando.svg" alt="" width="250" height="262" />
+    </div>
+
+    <div class="cena__previas">
+      <div class="mf-stat previa previa--saldo">
+        <span class="mf-stat__icone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="6" width="18" height="13" rx="2.5" />
+            <path d="M3 10h18M16 14.5h2" />
+          </svg>
+        </span>
+        <span class="mf-stat__rotulo">Saldo atual</span>
+        <span class="previa__vazio"></span>
+      </div>
+
+      <div class="mf-stat previa previa--mes">
+        <span class="mf-stat__rotulo">Resultado do mês</span>
+        <span class="previa__barras">
+          <span style="--h: 45%"></span>
+          <span style="--h: 70%"></span>
+          <span style="--h: 35%"></span>
+          <span style="--h: 85%"></span>
+          <span style="--h: 60%"></span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>

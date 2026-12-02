@@ -263,28 +263,7 @@
       </div>
     } @else {
       <!-- Sem carteira: convite para a configuração inicial -->
-      <section class="convite" aria-labelledby="titulo-convite">
-        <div class="convite__textos">
-          <span class="mf-eyebrow">Primeiro passo</span>
-          <h2 id="titulo-convite" class="convite__titulo">Vamos configurar sua carteira</h2>
-          <p class="convite__texto">
-            Leva menos de um minuto: você informa quanto tem hoje e seu painel começa a mostrar
-            entradas, saídas e o resultado do mês.
-          </p>
-          <ul class="convite__lista">
-            <li>Conheça as áreas do app</li>
-            <li>Informe seu saldo atual</li>
-            <li>Acompanhe seu mês aqui na visão geral</li>
-          </ul>
-          <button type="button" class="mf-btn mf-btn--primario convite__acao" (click)="abrirOnboarding()">
-            Configurar carteira
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </button>
-        </div>
-        <img class="convite__mascote" src="marca/mascote-andando.svg" alt="" width="250" height="262" />
-      </section>
+      <app-convite-carteira (configurar)="abrirOnboarding()" />
     }
   }
 }
