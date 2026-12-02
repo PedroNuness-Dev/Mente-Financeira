@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180">
+  <!-- Mancha orgânica atrás do mascote (usada como máscara CSS: a cor vem do token no componente).
+       Topo largo e arredondado, lateral direita descendo com um recorte côncavo e um pequeno lóbulo. -->
+  <path d="M34 38C62 6 138 -2 182 22C212 39 218 86 206 118C200 134 186 132 172 137C154 144 162 172 124 177C76 183 20 170 8 124C1 94 12 61 34 38Z" />
+</svg>

@@ -12,6 +12,9 @@
   </div>
 
   <div class="palco">
+    <!-- Mancha orgânica atrás do mascote (decorativa) -->
+    <span #fundo class="mf-mancha palco__fundo" aria-hidden="true"></span>
+
     <img
       #mascote
       class="palco__mascote"
@@ -22,7 +25,7 @@
     />
 
     <!-- Cards ilustrativos: decorativos, ocultos de leitores de tela -->
-    <div class="mf-stat cartao cartao--saldo" aria-hidden="true">
+    <div #saldo class="mf-stat cartao cartao--saldo" aria-hidden="true">
       <span class="mf-stat__icone">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 17l6-6 4 4 8-8" />
@@ -37,7 +40,7 @@
       <span class="mf-stat__rotulo">Saldo do mês</span>
     </div>
 
-    <div class="mf-stat cartao cartao--meta" aria-hidden="true">
+    <div #meta class="mf-stat cartao cartao--meta" aria-hidden="true">
       <span class="mf-stat__icone">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="9" />

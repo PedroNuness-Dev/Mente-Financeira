@@ -13,11 +13,24 @@ import { SplashService } from '../../services/splash/splash-service';
 export class AuthHeroComponent {
   private readonly splash = inject(SplashService);
   private readonly mascote = viewChild.required<ElementRef<HTMLImageElement>>('mascote');
+  private readonly saldo = viewChild.required<ElementRef<HTMLElement>>('saldo');
+  private readonly meta = viewChild.required<ElementRef<HTMLElement>>('meta');
+  private readonly fundo = viewChild.required<ElementRef<HTMLElement>>('fundo');
 
   constructor() {
-    // O mascote daqui é o ponto de partida do "voo" até o centro da splash de boas-vindas
-    afterNextRender(() => this.splash.registrarMascoteOrigem(this.mascote().nativeElement));
-    inject(DestroyRef).onDestroy(() => this.splash.registrarMascoteOrigem(null));
+    // Mascote, mancha e cards daqui são o ponto de partida do "voo" até a splash de boas-vindas
+    afterNextRender(() => {
+      this.splash.registrarOrigem('mascote', this.mascote().nativeElement);
+      this.splash.registrarOrigem('saldo', this.saldo().nativeElement);
+      this.splash.registrarOrigem('meta', this.meta().nativeElement);
+      this.splash.registrarOrigem('fundo', this.fundo().nativeElement);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.splash.registrarOrigem('mascote', null);
+      this.splash.registrarOrigem('saldo', null);
+      this.splash.registrarOrigem('meta', null);
+      this.splash.registrarOrigem('fundo', null);
+    });
   }
 
   protected moverParallax(evento: PointerEvent): void {

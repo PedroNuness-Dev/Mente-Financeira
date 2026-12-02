@@ -216,3 +216,15 @@
     background-position: -200% 0;
   }
 }
+
+/* ---------- Cena do mascote: mancha orgânica atrás dele ----------
+   A forma vem de public/formas/mancha-mascote.svg (usada como máscara); a cor, de --mancha-cor.
+   Uso: <span class="mf-mancha" style="--mancha-cor: ..."></span> */
+.mf-mancha {
+  display: block;
+  aspect-ratio: 220 / 180;
+  background: var(--mancha-cor, var(--accent-green-bg));
+  -webkit-mask: url('/formas/mancha-mascote.svg') center / 100% 100% no-repeat;
+  mask: url('/formas/mancha-mascote.svg') center / 100% 100% no-repeat;
+}
+

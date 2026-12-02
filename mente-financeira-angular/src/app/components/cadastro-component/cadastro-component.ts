@@ -140,7 +140,7 @@ export class CadastroComponent {
   private async irParaApp(): Promise<void> {
     await this.splash.mostrar({
       titulo: `Tudo pronto, ${this.primeiroNome()}!`,
-      subtitulo: 'Sua jornada financeira começa agora.',
+      subtitulo: 'Vamos construir uma vida financeira mais inteligente e organizada.',
       origem: centroDoElemento(this.iconeSucesso()?.nativeElement),
     });
 

@@ -82,7 +82,7 @@ export class LoginComponent {
 
     await this.splash.mostrar({
       titulo: primeiroNome ? `Bem-vindo(a) de volta, ${primeiroNome}!` : 'Bem-vindo(a) de volta!',
-      subtitulo: 'Preparando seu painel...',
+      subtitulo: 'Vamos continuar construindo uma vida financeira mais inteligente e organizada.',
       origem: centroDoElemento(this.botaoEntrar()?.nativeElement),
     });
 

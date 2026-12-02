@@ -1,6 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 
+/** Peças do hero que "voam" até a splash: o mascote, a mancha atrás dele e os dois cards de status. */
+export type PecaSplash = 'mascote' | 'fundo' | 'saldo' | 'meta';
+
 export interface SplashConfig {
   titulo: string;
   subtitulo: string;
@@ -13,8 +16,8 @@ export const CLASSE_SPLASH_ATIVA = 'splash-ativa';
 
 /** Tempo até as ondas de cor cobrirem a tela inteira: só então a rota troca por baixo. */
 export const TEMPO_COBRIR_MS = 1000;
-/** Tempo mínimo de exibição, para a mensagem ser lida. */
-export const TEMPO_MINIMO_MS = 2200;
+/** Tempo mínimo de exibição, para a saudação e a frase serem lidas. */
+export const TEMPO_MINIMO_MS = 2800;
 /** Rede de segurança: a splash nunca fica presa na tela. */
 export const TEMPO_MAXIMO_MS = 8000;
 
@@ -33,28 +36,33 @@ export class SplashService {
   readonly config = this.configAtual.asReadonly();
   readonly ativa = computed(() => this.configAtual() !== null);
 
-  /** Elemento do mascote na tela de origem (registrado pelo hero), para a animação de "voo". */
-  private mascoteOrigem: HTMLElement | null = null;
-  private retanguloMascote: DOMRect | null = null;
+  /** Peças na tela de origem (registradas pelo hero), para a animação de "voo". */
+  private readonly origens = new Map<PecaSplash, HTMLElement>();
+  /** Posições das peças no momento em que a splash começou (só as visíveis). */
+  private retangulos = new Map<PecaSplash, DOMRect>();
 
   private liberada = false;
   private tempoMinimoAtingido = false;
   private timers: ReturnType<typeof setTimeout>[] = [];
 
-  registrarMascoteOrigem(elemento: HTMLElement | null): void {
-    this.mascoteOrigem = elemento;
+  registrarOrigem(peca: PecaSplash, elemento: HTMLElement | null): void {
+    if (elemento) this.origens.set(peca, elemento);
+    else this.origens.delete(peca);
   }
 
-  /** Posição do mascote de origem no momento em que a splash começou (null se não estava visível). */
-  posicaoMascoteOrigem(): DOMRect | null {
-    return this.retanguloMascote;
+  /** Posição da peça de origem no momento em que a splash começou (null se não estava visível). */
+  posicaoOrigem(peca: PecaSplash): DOMRect | null {
+    return this.retangulos.get(peca) ?? null;
   }
 
   /** Exibe a splash. A promessa resolve quando a tela já está coberta (hora de trocar a rota). */
   mostrar(config: SplashConfig): Promise<void> {
     this.limparTimers();
-    const retangulo = this.mascoteOrigem?.getBoundingClientRect() ?? null;
-    this.retanguloMascote = retangulo && retangulo.width > 0 ? retangulo : null;
+    this.retangulos = new Map();
+    for (const [peca, elemento] of this.origens) {
+      const retangulo = elemento.getBoundingClientRect();
+      if (retangulo.width > 0) this.retangulos.set(peca, retangulo);
+    }
     this.liberada = false;
     this.tempoMinimoAtingido = false;
 

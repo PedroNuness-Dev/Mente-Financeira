@@ -1,26 +1,57 @@
 @if (config(); as c) {
-  <div class="splash" role="status" aria-live="polite" [style]="estiloOndas()" animate.leave="splash--saindo">
+  <div class="splash" role="status" aria-live="polite" [style]="estiloSplash()" animate.leave="splash--saindo">
     <span class="splash__onda splash__onda--1" aria-hidden="true"></span>
     <span class="splash__onda splash__onda--2" aria-hidden="true"></span>
     <span class="splash__onda splash__onda--3" aria-hidden="true"></span>
 
     <div class="splash__conteudo">
-      <div class="splash__palco" aria-hidden="true">
-        <img
-          #mascote
-          class="splash__mascote"
-          [class.splash__mascote--pop]="!voa()"
-          src="marca/mascote-acenando.svg"
-          alt=""
-          width="250"
-          height="262"
-        />
+      <!-- Cena: a mesma do hero do login (mancha, mascote e cards), recomposta no centro da tela -->
+      <div class="cena" [class.cena--pop]="!voa()" aria-hidden="true">
+        <span #fundo class="mf-mancha cena__fundo"></span>
+
+        <div class="cena__flutua">
+          <img
+            #mascote
+            class="cena__mascote"
+            src="marca/mascote-acenando.svg"
+            alt=""
+            width="250"
+            height="262"
+          />
+        </div>
+
+        <div #saldo class="mf-stat cartao cartao--saldo">
+          <span class="mf-stat__icone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 17l6-6 4 4 8-8" />
+              <path d="M14 7h7v7" />
+            </svg>
+          </span>
+          <strong class="mf-stat__valor">+12,4%</strong>
+          <span class="mf-stat__rotulo">Saldo do mês</span>
+        </div>
+
+        <div #meta class="mf-stat cartao cartao--meta">
+          <span class="mf-stat__icone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="5" />
+              <circle cx="12" cy="12" r="1" />
+            </svg>
+          </span>
+          <strong class="mf-stat__valor">68%</strong>
+          <span class="mf-stat__rotulo">Reserva de emergência</span>
+          <span class="cartao__barra"><span class="cartao__progresso"></span></span>
+        </div>
       </div>
 
       <h2 class="splash__titulo">{{ c.titulo }}</h2>
-      <p class="splash__subtitulo">{{ c.subtitulo }}</p>
+      <p class="splash__frase"><span>{{ c.subtitulo }}</span></p>
 
-      <span class="splash__pontos" aria-hidden="true"><span></span><span></span><span></span></span>
+      <div class="splash__status">
+        <span class="splash__barra" aria-hidden="true"><span></span></span>
+        <span>Preparando seu painel</span>
+      </div>
     </div>
   </div>
 }

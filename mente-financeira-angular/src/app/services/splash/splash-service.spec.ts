@@ -69,4 +69,29 @@ describe('SplashService', () => {
     expect(() => service.liberar()).not.toThrow();
     expect(service.ativa()).toBe(false);
   });
+  it('guarda a posição das peças visíveis do hero no momento em que a splash começa', () => {
+    const visivel = document.createElement('div');
+    const oculta = document.createElement('div');
+    vi.spyOn(visivel, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 200, 210));
+    vi.spyOn(oculta, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 0, 0));
+    service.registrarOrigem('mascote', visivel);
+    service.registrarOrigem('saldo', oculta);
+
+    service.mostrar(config);
+
+    expect(service.posicaoOrigem('mascote')?.width).toBe(200);
+    expect(service.posicaoOrigem('saldo')).toBeNull();
+    expect(service.posicaoOrigem('meta')).toBeNull();
+  });
+
+  it('esquece a peça quando a origem é removida (ex.: hero destruído)', () => {
+    const elemento = document.createElement('div');
+    vi.spyOn(elemento, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 120, 120));
+    service.registrarOrigem('mascote', elemento);
+    service.registrarOrigem('mascote', null);
+
+    service.mostrar(config);
+
+    expect(service.posicaoOrigem('mascote')).toBeNull();
+  });
 });

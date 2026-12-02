@@ -61,14 +61,30 @@
 /* O mascote é quase quadrado (250×262): a largura também respeita a altura da tela,
    para a manchete e o mascote caberem juntos em notebooks */
 .palco {
+  /* Largura do mascote: a mancha é dimensionada a partir dela */
+  --mascote: min(56%, 42vh);
+  /* Cor da mancha: menta no tema claro (o creme sumiria no fundo creme) */
+  --mancha-cor: color-mix(in srgb, var(--primary-light) 22%, var(--bg));
+
   position: relative;
   width: min(100%, 520px);
   align-self: center;
 
+  /* Mancha orgânica atrás do corpo: cabeça e mão passam da borda e os pés saem por baixo */
+  &__fundo {
+    position: absolute;
+    left: 50%;
+    bottom: 13%;
+    width: calc(var(--mascote) * 1.12);
+    translate: calc(-52% + var(--px) * 6px) calc(var(--py) * 4px);
+    transition: translate 700ms var(--ease-out);
+    animation: mancha-entra 900ms var(--ease-spring) 100ms backwards;
+  }
+
   &__mascote {
     position: relative;
     display: block;
-    width: min(56%, 42vh);
+    width: var(--mascote);
     height: auto;
     margin-inline: auto;
     translate: calc(var(--px) * 14px) calc(var(--py) * 10px);
@@ -79,26 +95,28 @@
   }
 }
 
-/* Durante a splash, o mascote "sai" daqui e voa até o centro da tela:
-   a cópia da splash aparece por cima (mesma imagem) e só então o original some;
-   os cards recolhem para não ficarem cortados pelo mascote que passa por cima. */
+/* Tema escuro: a mancha usa o fundo do modo claro do app, um palco claro no escuro */
+:host-context([data-tema='escuro']) .palco {
+  --mancha-cor: #f3f1ea;
+}
+
+/* Durante a splash, mascote, mancha e cards "saem" daqui e voam até o centro da tela:
+   as cópias da splash aparecem por cima e só então os originais somem (troca imperceptível). */
 :host-context(.splash-ativa) {
-  .palco__mascote {
+  .palco__mascote,
+  .palco__fundo,
+  .cartao {
     visibility: hidden;
     transition: visibility 0s linear 150ms;
-  }
-
-  .cartao {
-    opacity: 0;
-    scale: 0.9;
-    transition:
-      opacity 200ms var(--ease-in),
-      scale 200ms var(--ease-in);
   }
 }
 
 /* ---------- Cards de status ---------- */
 .cartao {
+  /* Quanto o card sai do palco: o bastante para mostrar a mancha, sem passar do padding do hero
+     (senão invade o painel do formulário ou cria rolagem horizontal em telas médias) */
+  --cartao-fora: max(-15%, calc(1rem - clamp(1.5rem, 4vw, 4rem)));
+
   position: absolute;
   width: 11.5rem;
   transition: translate 700ms var(--ease-out);
@@ -107,7 +125,7 @@
   &--saldo {
     --tom: var(--primary-light);
     top: 0;
-    right: -8%;
+    right: var(--cartao-fora);
     translate: calc(var(--px) * -26px) calc(var(--py) * -18px);
     animation:
       mf-pop 700ms var(--ease-bounce) 800ms backwards,
@@ -116,7 +134,7 @@
 
   &--meta {
     --tom: var(--accent-gold);
-    left: -8%;
+    left: var(--cartao-fora);
     bottom: 4%;
     width: 13rem;
     translate: calc(var(--px) * -34px) calc(var(--py) * -24px);
@@ -150,6 +168,13 @@
   }
 }
 
+@keyframes mancha-entra {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
 @keyframes mascote-entra {
   from {
     opacity: 0;
@@ -163,7 +188,18 @@
   }
 }
 
+/* Telas largas: sobra espaço dos dois lados do hero, os cards podem sair mais */
+@media (min-width: 1400px) {
+  .cartao {
+    --cartao-fora: -15%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .palco__fundo {
+    translate: -52% 0;
+  }
+
   .palco__mascote,
   .cartao {
     translate: none;
