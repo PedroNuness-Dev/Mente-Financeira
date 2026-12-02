@@ -50,4 +50,24 @@ describe('CarteiraService', () => {
 
     expect(status).toBe(500);
   });
+  it('guarda se o usuário tem carteira e não repete a consulta quando já sabe', () => {
+    expect(service.temCarteira()).toBeNull();
+
+    service.garantirVerificacao();
+    service.garantirVerificacao(); // a primeira ainda está em andamento: não duplica
+    httpMock.expectOne(`${URL_CARTEIRA}/check`).flush({ haveWallet: false });
+    expect(service.temCarteira()).toBe(false);
+
+    service.garantirVerificacao();
+    httpMock.expectNone(`${URL_CARTEIRA}/check`);
+  });
+
+  it('criar a carteira marca que ela existe, e limparEstado esquece (logout)', () => {
+    service.criarCarteira(0).subscribe();
+    httpMock.expectOne(URL_CARTEIRA).flush({ id: 1, balance: 0, creationDate: '', updateDate: '' });
+    expect(service.temCarteira()).toBe(true);
+
+    service.limparEstado();
+    expect(service.temCarteira()).toBeNull();
+  });
 });

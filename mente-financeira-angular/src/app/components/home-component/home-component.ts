@@ -1,8 +1,9 @@
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { SplashService } from '../../services/splash/splash-service';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { CarteiraService } from '../../services/carteira/carteira-service';
+import { OnboardingService } from '../../services/onboarding/onboarding-service';
 import { UsuarioService } from '../../services/usuario/usuario-service';
 import { MovimentacaoService } from '../../services/movimentacao/movimentacao-service';
 import { AnaliseMensal } from '../../interfaces/movimentacao/AnaliseMensal';
@@ -34,8 +35,8 @@ export class HomeComponent implements OnInit {
   private readonly movimentacaoService = inject(MovimentacaoService);
   private readonly carteiraService = inject(CarteiraService);
   private readonly splash = inject(SplashService);
+  private readonly onboarding = inject(OnboardingService);
   private readonly hoje = new Date();
-  private onboardingJaAbriu = false;
 
   readonly usuario = this.usuarioService.usuario;
   readonly estado = signal<Estado>('carregando');
@@ -46,7 +47,8 @@ export class HomeComponent implements OnInit {
   readonly ultimas = signal<Movimentacao[] | null>([]);
   /** Resumo do mês anterior, para comparar. null = sem dados (ou falhou). */
   readonly analiseAnterior = signal<AnaliseMensal | null>(null);
-  readonly mostrarOnboarding = signal(false);
+  /** Modal de configuração inicial: o estado mora no serviço, para sobreviver à troca de abas. */
+  readonly mostrarOnboarding = this.onboarding.aberto;
   readonly temCarteira = signal(false);
   /** Tipo do diálogo de depósito/retirada aberto (null = fechado). */
   readonly tipoMovimentacao = signal<TipoMovimentacao | null>(null);
@@ -135,13 +137,14 @@ export class HomeComponent implements OnInit {
   );
 
   constructor() {
-    // Sem carteira, a configuração inicial abre sozinha (uma vez), mas só depois da
-    // splash: o <dialog> fica na camada mais alta da página e apareceria por cima dela.
+    // Sem carteira, a configuração inicial abre sozinha só na primeira entrada da conta no app
+    // (depois, só pelo botão). Espera a splash sair: o <dialog> fica na camada mais alta da
+    // página e apareceria por cima dela. E espera o perfil, porque a lembrança é por usuário.
     effect(() => {
       const precisaConfigurar = this.estado() === 'pronto' && !this.temCarteira();
-      if (precisaConfigurar && !this.splash.ativa() && !this.onboardingJaAbriu) {
-        this.onboardingJaAbriu = true;
-        this.mostrarOnboarding.set(true);
+      const usuarioId = this.usuario()?.id;
+      if (precisaConfigurar && !this.splash.ativa() && usuarioId !== undefined) {
+        untracked(() => this.onboarding.abrirNaPrimeiraVez(usuarioId));
       }
     });
   }
@@ -184,8 +187,16 @@ export class HomeComponent implements OnInit {
     });
   }
 
+  abrirOnboarding(): void {
+    this.onboarding.abrir();
+  }
+
+  fecharOnboarding(): void {
+    this.onboarding.fechar();
+  }
+
   aoCriarCarteira(): void {
-    this.mostrarOnboarding.set(false);
+    this.onboarding.fechar();
     this.carregar();
   }
 

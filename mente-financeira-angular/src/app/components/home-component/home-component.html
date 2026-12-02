@@ -276,7 +276,7 @@
             <li>Informe seu saldo atual</li>
             <li>Acompanhe seu mês aqui na visão geral</li>
           </ul>
-          <button type="button" class="mf-btn mf-btn--primario convite__acao" (click)="mostrarOnboarding.set(true)">
+          <button type="button" class="mf-btn mf-btn--primario convite__acao" (click)="abrirOnboarding()">
             Configurar carteira
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />
@@ -290,7 +290,7 @@
 }
 
 @if (mostrarOnboarding()) {
-  <app-onboarding-component (concluido)="aoCriarCarteira()" (fechado)="mostrarOnboarding.set(false)" />
+  <app-onboarding-component (concluido)="aoCriarCarteira()" (fechado)="fecharOnboarding()" />
 }
 
 @if (tipoMovimentacao(); as tipo) {

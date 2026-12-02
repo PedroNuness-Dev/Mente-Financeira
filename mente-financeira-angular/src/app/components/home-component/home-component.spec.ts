@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 
 import { HomeComponent } from './home-component';
 import { AnaliseMensal } from '../../interfaces/movimentacao/AnaliseMensal';
+import { UsuarioService } from '../../services/usuario/usuario-service';
+import { OnboardingService } from '../../services/onboarding/onboarding-service';
 
 const API = 'http://localhost:8080/api/user/wallet/movements';
 const URL_CHECK = 'http://localhost:8080/api/user/wallet/check';
@@ -35,11 +37,23 @@ describe('HomeComponent', () => {
     ...parcial,
   });
 
+  /** Perfil carregado (o layout faz isso no app): a lembrança do onboarding é por usuário. */
+  const definirUsuario = () =>
+    (TestBed.inject(UsuarioService) as unknown as { usuarioAtual: { set(v: unknown): void } }).usuarioAtual.set({
+      id: 1,
+      name: 'Pedro Teste',
+      email: 'pedro@exemplo.test',
+      creationDate: '',
+      updateDate: '',
+    });
+
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [HomeComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    definirUsuario();
 
     fixture = TestBed.createComponent(HomeComponent);
     component = fixture.componentInstance;
@@ -48,6 +62,7 @@ describe('HomeComponent', () => {
   });
 
   afterEach(() => {
+    localStorage.clear();
     // O mês anterior é buscado sempre que há carteira; responde vazio onde o teste não liga para ele
     httpMock.match(urlAnterior).forEach((req) => req.flush(analise({})));
     httpMock.verify();
@@ -146,6 +161,39 @@ describe('HomeComponent', () => {
 
     expect(component.estado()).toBe('pronto');
     expect(component.saldoCarteira()).toBeNull();
+    expect(component.mostrarOnboarding()).toBe(true);
+  });
+
+  it('ao voltar para a visão geral (home recriada), a configuração não abre sozinha de novo', async () => {
+    responderCarteira(false, null);
+    httpMock.expectOne(urlAnalise).flush(analise({}));
+    await fixture.whenStable();
+    expect(component.mostrarOnboarding()).toBe(true);
+
+    // O usuário fecha o modal e navega para outra aba: a home é destruída
+    TestBed.inject(OnboardingService).fechar();
+    fixture.destroy();
+
+    // Volta para a visão geral: uma home nova carrega tudo de novo
+    const novaHome = TestBed.createComponent(HomeComponent);
+    novaHome.detectChanges();
+    responderCarteira(false, null);
+    httpMock.expectOne(urlAnalise).flush(analise({}));
+    await novaHome.whenStable();
+
+    expect(novaHome.componentInstance.temCarteira()).toBe(false);
+    expect(novaHome.componentInstance.mostrarOnboarding()).toBe(false);
+  });
+
+  it('depois de fechado, o botão "Configurar carteira" abre o modal de novo', async () => {
+    responderCarteira(false, null);
+    httpMock.expectOne(urlAnalise).flush(analise({}));
+    await fixture.whenStable();
+    component.fecharOnboarding();
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.convite__acao')!.click();
+
     expect(component.mostrarOnboarding()).toBe(true);
   });
 
