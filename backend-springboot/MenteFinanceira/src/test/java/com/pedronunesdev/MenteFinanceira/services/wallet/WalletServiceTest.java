@@ -9,6 +9,7 @@ import com.pedronunesdev.MenteFinanceira.dto.wallet.WalletRegisterRequest;
 import com.pedronunesdev.MenteFinanceira.dto.wallet.WalletResponse;
 import com.pedronunesdev.MenteFinanceira.dto.wallet.WalletWithdrawalRequest;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
+import com.pedronunesdev.MenteFinanceira.exception.BusinessRuleException;
 import com.pedronunesdev.MenteFinanceira.exception.ResourceNotFoundException;
 import com.pedronunesdev.MenteFinanceira.exception.WalletAlreadyExistsException;
 import com.pedronunesdev.MenteFinanceira.repositories.wallet.WalletRepository;
@@ -93,7 +94,51 @@ class WalletServiceTest {
 
             assertThat(response.id()).isEqualTo(10L);
             assertThat(response.balance()).isEqualByComparingTo("500.00");
-            assertThat(response.movement()).isSameAs(movement);
+            assertThat(response.creationDate()).isEqualTo(saved.getCreationDate());
+            assertThat(response.updateDate()).isEqualTo(saved.getUpdateDate());
+        }
+
+        @Test
+        @DisplayName("Com saldo inicial zero escrito como 0.00, deve salvar a carteira sem registrar movimentação")
+        void shouldNotRegisterMovementWhenInitialBalanceIsZeroWithScale() {
+            User user = User.builder().id(USER_ID).name("Pedro").build();
+            // 0.00 tem escala 2: um equals(BigDecimal.ZERO) daria false aqui
+            WalletRegisterRequest request = new WalletRegisterRequest(new BigDecimal("0.00"), DEPOSITO_ID);
+
+            when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+            when(walletRepository.findWalletByUserId(USER_ID)).thenReturn(Optional.empty());
+
+            WalletResponse response = walletService.registerWalletForUser(request);
+
+            verify(walletRepository).save(any(Wallet.class));
+            verifyNoInteractions(movementService);
+            assertThat(response.balance()).isEqualByComparingTo("0");
+        }
+
+        @Test
+        @DisplayName("Com saldo inicial zero, a categoria é opcional")
+        void shouldAcceptZeroInitialBalanceWithoutCategory() {
+            User user = User.builder().id(USER_ID).name("Pedro").build();
+
+            when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+            when(walletRepository.findWalletByUserId(USER_ID)).thenReturn(Optional.empty());
+
+            WalletResponse response = walletService.registerWalletForUser(
+                    new WalletRegisterRequest(BigDecimal.ZERO, null));
+
+            verify(walletRepository).save(any(Wallet.class));
+            verifyNoInteractions(movementService);
+            assertThat(response.balance()).isEqualByComparingTo("0");
+        }
+
+        @Test
+        @DisplayName("Com saldo inicial positivo e sem categoria, deve lançar BusinessRuleException antes de consultar ou salvar")
+        void shouldRequireCategoryWhenInitialBalanceIsPositive() {
+            assertThatThrownBy(() -> walletService.registerWalletForUser(
+                    new WalletRegisterRequest(new BigDecimal("500.00"), null)))
+                    .isInstanceOf(BusinessRuleException.class);
+
+            verifyNoInteractions(authenticationService, walletRepository, movementService);
         }
 
         @Test
@@ -135,8 +180,8 @@ class WalletServiceTest {
             verify(movementService).registerMovement(
                     request.depositAmount(), "Freela", MovementType.ENTRADA, DEPOSITO_ID, wallet);
 
+            assertThat(response.id()).isEqualTo(10L);
             assertThat(response.balance()).isEqualByComparingTo("150.00");
-            assertThat(response.movement()).isSameAs(movement);
         }
 
         @Test
@@ -176,8 +221,8 @@ class WalletServiceTest {
             verify(movementService).registerMovement(
                     request.withdrawalAmount(), "Feira", MovementType.RETIRADA, MERCADO_ID, wallet);
 
+            assertThat(response.id()).isEqualTo(10L);
             assertThat(response.balance()).isEqualByComparingTo("70.00");
-            assertThat(response.movement()).isSameAs(movement);
         }
 
         @Test

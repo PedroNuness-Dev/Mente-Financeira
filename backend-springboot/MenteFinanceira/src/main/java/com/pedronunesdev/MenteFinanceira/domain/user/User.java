@@ -43,13 +43,11 @@ public class User implements Serializable {
 
     @CreationTimestamp
     @Column(name = "creation_date", nullable = false)
-    @Builder.Default
-    private LocalDateTime creationDate = LocalDateTime.now();
+    private LocalDateTime creationDate;
 
     @UpdateTimestamp
     @Column(name = "update_date", nullable = false)
-    @Builder.Default
-    private LocalDateTime updateDate = LocalDateTime.now();
+    private LocalDateTime updateDate;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Wallet wallet;

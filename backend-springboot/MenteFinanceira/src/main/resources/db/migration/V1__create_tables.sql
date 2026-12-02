@@ -29,6 +29,8 @@ CREATE TABLE tb_wallet (
                            wallet_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                            balance NUMERIC(19, 2) NOT NULL,
                            user_id BIGINT NOT NULL UNIQUE,
+                           creation_date TIMESTAMP NOT NULL,
+                           update_date TIMESTAMP NOT NULL,
                            CONSTRAINT fk_wallet_user FOREIGN KEY (user_id) REFERENCES tb_user(user_id)
 );
 

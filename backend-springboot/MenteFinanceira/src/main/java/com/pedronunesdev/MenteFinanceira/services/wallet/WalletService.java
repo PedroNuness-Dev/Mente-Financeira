@@ -5,6 +5,7 @@ import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
 import com.pedronunesdev.MenteFinanceira.dto.movement.MovementResponse;
 import com.pedronunesdev.MenteFinanceira.dto.wallet.*;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
+import com.pedronunesdev.MenteFinanceira.exception.BusinessRuleException;
 import com.pedronunesdev.MenteFinanceira.exception.ResourceNotFoundException;
 import com.pedronunesdev.MenteFinanceira.exception.WalletAlreadyExistsException;
 import com.pedronunesdev.MenteFinanceira.repositories.wallet.WalletRepository;
@@ -29,6 +30,10 @@ public class WalletService {
     @Transactional
     public WalletResponse registerWalletForUser(WalletRegisterRequest request){
 
+        if (request.initialMovementCategoryId() == null && request.initialBalance().compareTo(BigDecimal.ZERO) > 0){
+            throw new BusinessRuleException("Categoria de movimentação obrigatória para registro da carteira");
+        }
+
         User user = authenticationService.getAuthenticatedUser();
 
         log.info("Starting wallet registration. userId={}", user.getId());
@@ -49,22 +54,25 @@ public class WalletService {
 
         log.debug("Wallet saved. walletId={}, userId={}", walletToSave.getWalletId(), user.getId());
 
-        MovementResponse movementResponse =
-                movementService.registerMovement(
-                        walletToSave.getBalance(),
-                        "Depósito inicial",
-                        MovementType.ENTRADA,
-                        request.initialMovementCategoryId(),
-                        walletToSave
-                );
+        if (request.initialBalance().compareTo(BigDecimal.ZERO) > 0){
 
-        log.info("Wallet registered successfully. walletId={}, userId={}, movementId={}",
-                walletToSave.getWalletId(), user.getId(), movementResponse.movementId());
+            movementService.registerMovement(
+                            walletToSave.getBalance(),
+                            "Depósito inicial",
+                            MovementType.ENTRADA,
+                            request.initialMovementCategoryId(),
+                            walletToSave
+                    );
+        }
+
+        log.info("Wallet registered successfully. walletId={}, userId={}",
+                walletToSave.getWalletId(), user.getId());
 
         return new WalletResponse(
                 walletToSave.getWalletId(),
                 walletToSave.getBalance(),
-                movementResponse
+                walletToSave.getCreationDate(),
+                walletToSave.getUpdateDate()
         );
     }
 
@@ -100,7 +108,8 @@ public class WalletService {
         return new WalletResponse(
                 wallet.getWalletId(),
                 wallet.getBalance(),
-                movementResponse
+                wallet.getCreationDate(),
+                wallet.getUpdateDate()
         );
     }
 
@@ -136,7 +145,8 @@ public class WalletService {
         return new WalletResponse(
                 wallet.getWalletId(),
                 wallet.getBalance(),
-                movementResponse
+                wallet.getCreationDate(),
+                wallet.getUpdateDate()
         );
     }
 

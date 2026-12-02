@@ -65,6 +65,20 @@ class WalletRequestValidationTest {
             assertThat(invalidFields(new WalletDepositRequest(BigDecimal.ZERO, 1L, "Freela")))
                     .containsExactly("depositAmount");
         }
+
+        @Test
+        @DisplayName("Valor com mais de 2 casas decimais deve ser inválido")
+        void moreThanTwoDecimalPlacesIsInvalid() {
+            assertThat(invalidFields(new WalletDepositRequest(new BigDecimal("10.999"), 1L, "Freela")))
+                    .containsExactly("depositAmount");
+        }
+
+        @Test
+        @DisplayName("Descrição com mais de 255 caracteres deve ser inválida")
+        void descriptionLongerThan255IsInvalid() {
+            assertThat(invalidFields(new WalletDepositRequest(BigDecimal.TEN, 1L, "a".repeat(256))))
+                    .containsExactly("description");
+        }
     }
 
     @Nested
@@ -89,6 +103,58 @@ class WalletRequestValidationTest {
         void zeroAmountIsInvalid() {
             assertThat(invalidFields(new WalletWithdrawalRequest(BigDecimal.ZERO, 2L, "Feira")))
                     .containsExactly("withdrawalAmount");
+        }
+
+        @Test
+        @DisplayName("Valor maior que NUMERIC(19,2) deve ser inválido")
+        void amountWithMoreThan17IntegerDigitsIsInvalid() {
+            assertThat(invalidFields(new WalletWithdrawalRequest(new BigDecimal("1" + "0".repeat(17)), 2L, "Feira")))
+                    .containsExactly("withdrawalAmount");
+        }
+
+        @Test
+        @DisplayName("Descrição com mais de 255 caracteres deve ser inválida")
+        void descriptionLongerThan255IsInvalid() {
+            assertThat(invalidFields(new WalletWithdrawalRequest(BigDecimal.TEN, 2L, "a".repeat(256))))
+                    .containsExactly("description");
+        }
+    }
+
+    @Nested
+    @DisplayName("WalletRegisterRequest")
+    class Register {
+
+        @Test
+        @DisplayName("Saldo inicial zero deve ser válido, mesmo sem categoria")
+        void zeroInitialBalanceWithoutCategoryIsValid() {
+            assertThat(invalidFields(new WalletRegisterRequest(new BigDecimal("0.00"), null))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Saldo inicial positivo com categoria deve ser válido")
+        void positiveInitialBalanceIsValid() {
+            assertThat(invalidFields(new WalletRegisterRequest(new BigDecimal("1500.50"), 18L))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Saldo inicial negativo deve ser inválido")
+        void negativeInitialBalanceIsInvalid() {
+            assertThat(invalidFields(new WalletRegisterRequest(new BigDecimal("-0.01"), 18L)))
+                    .containsExactly("initialBalance");
+        }
+
+        @Test
+        @DisplayName("Sem saldo inicial deve ser inválido")
+        void nullInitialBalanceIsInvalid() {
+            assertThat(invalidFields(new WalletRegisterRequest(null, 18L)))
+                    .containsExactly("initialBalance");
+        }
+
+        @Test
+        @DisplayName("Saldo inicial com mais de 2 casas decimais deve ser inválido")
+        void moreThanTwoDecimalPlacesIsInvalid() {
+            assertThat(invalidFields(new WalletRegisterRequest(new BigDecimal("10.999"), 18L)))
+                    .containsExactly("initialBalance");
         }
     }
 }
