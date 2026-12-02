@@ -138,6 +138,17 @@ describe('HomeComponent', () => {
     expect(component.mostrarOnboarding()).toBe(true);
   });
 
+  it('sem carteira o backend responde 404 no saldo, e mesmo assim a configuração inicial abre', async () => {
+    httpMock.expectOne(URL_CHECK).flush({ haveWallet: false });
+    httpMock.expectOne(URL_SALDO).flush(null, { status: 404, statusText: 'Not Found' });
+    httpMock.expectOne(urlAnalise).flush(analise({}));
+    await fixture.whenStable();
+
+    expect(component.estado()).toBe('pronto');
+    expect(component.saldoCarteira()).toBeNull();
+    expect(component.mostrarOnboarding()).toBe(true);
+  });
+
   it('se as últimas movimentações falharem, o resto do painel continua de pé', async () => {
     responderCarteira(true, 10);
     httpMock.expectOne(urlAnalise).flush(analise({}));

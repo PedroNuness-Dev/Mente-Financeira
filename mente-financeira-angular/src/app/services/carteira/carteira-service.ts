@@ -1,5 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { catchError, Observable, of, throwError } from 'rxjs';
 import { API_URL } from '../../api';
 import { CarteiraCheck, CarteiraRequest, CarteiraResponse, DepositoRequest, RetiradaRequest, SaldoResponse } from '../../interfaces/carteira/Carteira';
 
@@ -20,9 +21,19 @@ export class CarteiraService {
     return this.http.get<CarteiraCheck>(`${API_URL}/api/user/wallet/check`);
   }
 
-  /** Saldo atual da carteira do usuário autenticado (null quando ainda não há carteira). */
-  buscarSaldo() {
-    return this.http.get<SaldoResponse>(`${API_URL}/api/user/wallet/balance`);
+  /**
+   * Saldo atual da carteira do usuário autenticado.
+   * Sem carteira o backend responde 404; aqui isso vira balance null, para quem
+   * ainda vai passar pela configuração inicial não cair numa tela de erro.
+   */
+  buscarSaldo(): Observable<SaldoResponse> {
+    return this.http.get<SaldoResponse>(`${API_URL}/api/user/wallet/balance`).pipe(
+      catchError((erro: unknown) =>
+        erro instanceof HttpErrorResponse && erro.status === 404
+          ? of<SaldoResponse>({ balance: null })
+          : throwError(() => erro),
+      ),
+    );
   }
 
   /** Entrada de dinheiro: soma ao saldo e registra a movimentação. */
