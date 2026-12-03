@@ -116,7 +116,7 @@ describe('NovaMovimentacaoComponent', () => {
     expect(httpMock.expectOne(`${API}/deposit`).request.body.depositAmount).toBe(0.01);
   });
 
-  it('não envia com valor zero, sem categoria ou sem descrição', async () => {
+  it('não envia com valor zero ou sem categoria', async () => {
     await criar('RETIRADA');
     preencher(0, 5, 'feira');
     component.salvar();
@@ -125,11 +125,30 @@ describe('NovaMovimentacaoComponent', () => {
     component.centavos.set(500);
     component.form.setValue({ categoria: null, descricao: 'feira' });
     component.salvar();
+
+    httpMock.expectNone(`${API}/withdraw`);
+    expect(component.campoInvalido('categoria')).toBe(true);
+  });
+
+  it('a descrição é opcional: em branco vai como null', async () => {
+    await criar('RETIRADA');
     preencher(500, 5, '   ');
     component.salvar();
 
-    httpMock.expectNone(`${API}/withdraw`);
-    expect(component.campoInvalido('descricao')).toBe(true);
+    const req = httpMock.expectOne(`${API}/withdraw`);
+    expect(req.request.body).toEqual({ withdrawalAmount: 5, movementCategory: 5, description: null });
+    req.flush({ id: 1, balance: 95, creationDate: '', updateDate: '' });
+  });
+
+  it('mostra a dica de descrever só enquanto a descrição está vazia, citando a categoria', async () => {
+    await criar('RETIRADA');
+    expect(component.dicaDescricao()).toContain('esta retirada');
+
+    component.form.controls.categoria.setValue(5);
+    expect(component.dicaDescricao()).toContain('“Mercado · compras da semana”');
+
+    component.form.controls.descricao.setValue('feira do sábado');
+    expect(component.dicaDescricao()).toBeNull();
   });
 
   it('avisa quando a retirada deixaria o saldo negativo', async () => {
@@ -188,13 +207,13 @@ describe('NovaMovimentacaoComponent', () => {
     expect(component.categoriaSelecionada()?.rotulo).toBe('Saúde');
   });
 
-  it('não mostra erro na descrição só por sair do campo', async () => {
+  it('não mostra erro na categoria só por sair do campo', async () => {
     await criar('ENTRADA');
-    component.form.controls.descricao.markAsTouched();
-    expect(component.campoInvalido('descricao')).toBe(false);
+    component.form.controls.categoria.markAsTouched();
+    expect(component.campoInvalido('categoria')).toBe(false);
 
     component.salvar();
-    expect(component.campoInvalido('descricao')).toBe(true);
+    expect(component.campoInvalido('categoria')).toBe(true);
   });
 
   it('mostra a mensagem de erro quando o backend recusa', async () => {

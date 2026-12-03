@@ -10,7 +10,8 @@ export interface Movimentacao {
   executionDate: string;
   movementType: TipoMovimentacao;
   movementCategory: Categoria;
-  description: string;
+  /** Opcional: movimentações sem descrição chegam com null (mostrar um texto padrão nas listas). */
+  description: string | null;
 }
 
 /** Metadados do PagedModel do Spring (campo `page`). */

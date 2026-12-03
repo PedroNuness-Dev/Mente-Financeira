@@ -30,7 +30,8 @@ export interface DepositoRequest {
   depositAmount: number;
   /** Id da categoria (GET /api/movements/categories). */
   movementCategory: number;
-  description: string;
+  /** Opcional: null quando o usuário não descreve (máximo 255 caracteres). */
+  description: string | null;
 }
 
 /** WalletWithdrawalRequest do backend. */
@@ -38,5 +39,6 @@ export interface RetiradaRequest {
   withdrawalAmount: number;
   /** Id da categoria (GET /api/movements/categories). */
   movementCategory: number;
-  description: string;
+  /** Opcional: null quando o usuário não descreve (máximo 255 caracteres). */
+  description: string | null;
 }

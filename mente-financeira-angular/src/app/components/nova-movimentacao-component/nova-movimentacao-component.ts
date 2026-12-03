@@ -27,7 +27,10 @@ import { centavosParaTexto, extrairCentavos, MAX_CENTAVOS } from '../../utils/mo
 import { mensagemErroMovimentacao } from '../../utils/mensagens-erro';
 import { formatarMoeda } from '../../utils/formatar-moeda';
 
-/** O backend exige pelo menos R$ 0,01 (@DecimalMin("0.01")) e a descrição tem no máximo 255 caracteres. */
+/**
+ * O backend exige pelo menos R$ 0,01 (@DecimalMin("0.01")). A descrição é opcional (pode ir null),
+ * mas tem no máximo 255 caracteres.
+ */
 export const VALOR_MINIMO_CENTAVOS = 1;
 export const MAX_DESCRICAO = 255;
 const TEMPO_FECHAR_MS = 200;
@@ -70,7 +73,7 @@ export class NovaMovimentacaoComponent {
     categoria: new FormControl<number | null>(null, { validators: [Validators.required] }),
     descricao: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(MAX_DESCRICAO), Validators.pattern(/\S/)],
+      validators: [Validators.maxLength(MAX_DESCRICAO)],
     }),
   });
 
@@ -85,6 +88,18 @@ export class NovaMovimentacaoComponent {
   private readonly categoriaAtual = toSignal(this.form.controls.categoria.valueChanges, { initialValue: null });
   private readonly descricaoAtual = toSignal(this.form.controls.descricao.valueChanges, { initialValue: '' });
   readonly tamanhoDescricao = computed(() => this.descricaoAtual().length);
+  /** Exemplo usado no placeholder e na dica da descrição. */
+  readonly exemploDescricao = computed(() => (this.entrada() ? 'salário de novembro' : 'compras da semana'));
+  /**
+   * Dica que incentiva a descrever a movimentação (some quando há texto). Não bloqueia o envio:
+   * a descrição é opcional no backend, mas sem ela o histórico fica difícil de entender depois.
+   */
+  readonly dicaDescricao = computed(() => {
+    if (this.descricaoAtual().trim()) return null;
+    const categoria = this.categoriaSelecionada()?.rotulo;
+    if (categoria) return `“${categoria} · ${this.exemploDescricao()}” diz bem mais, lá na frente, do que só “${categoria}”.`;
+    return `Opcional, mas ajuda muito: daqui a uns meses ela lembra você do que foi ${this.entrada() ? 'este depósito' : 'esta retirada'}.`;
+  });
   readonly categoriaSelecionada = computed(() => this.categorias().find((c) => c.valor === this.categoriaAtual()) ?? null);
   /** Muda a cada alteração do valor, para a animação de "pulso" tocar de novo. */
   readonly pulsos = signal(0);
@@ -172,7 +187,7 @@ export class NovaMovimentacaoComponent {
   }
 
   /** Os erros dos campos só aparecem depois da primeira tentativa de registrar. */
-  campoInvalido(nome: 'categoria' | 'descricao'): boolean {
+  campoInvalido(nome: 'categoria'): boolean {
     return this.tentouSalvar() && this.form.controls[nome].invalid;
   }
 
@@ -186,7 +201,8 @@ export class NovaMovimentacaoComponent {
 
     const valor = this.centavos() / 100;
     const { categoria, descricao } = this.form.getRawValue();
-    const base = { movementCategory: categoria!, description: descricao.trim() };
+    // Descrição em branco vai como null, para o banco não guardar textos vazios
+    const base = { movementCategory: categoria!, description: descricao.trim() || null };
     const requisicao: Observable<CarteiraResponse> = this.entrada()
       ? this.carteiraService.depositar({ depositAmount: valor, ...base })
       : this.carteiraService.retirar({ withdrawalAmount: valor, ...base });
