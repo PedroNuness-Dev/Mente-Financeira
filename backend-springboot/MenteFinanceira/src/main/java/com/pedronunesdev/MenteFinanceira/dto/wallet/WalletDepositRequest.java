@@ -11,7 +11,6 @@ public record WalletDepositRequest(
         BigDecimal depositAmount,
         @NotNull
         Long movementCategory,
-        @NotBlank
         @Size(max = 255)
         String description
 ) {

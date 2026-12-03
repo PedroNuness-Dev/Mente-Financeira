@@ -11,7 +11,6 @@ public record WalletWithdrawalRequest(
         BigDecimal withdrawalAmount,
         @NotNull
         Long movementCategory,
-        @NotBlank
         @Size(max = 255)
         String description
 ) {
