@@ -40,24 +40,14 @@
     <div class="tela">
       <!-- Mês exibido e resumo dele -->
       <section class="mf-card periodo" aria-label="Resumo do mês">
-        <div class="mes">
-          <button type="button" class="mes__seta" (click)="mudarMes(-1)" [disabled]="!podeVoltar()" aria-label="Mês anterior">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-          </button>
-          <div class="mes__textos">
-            @for (m of [nomeMes()]; track m) {
-              <h2 class="mes__nome" aria-live="polite" animate.enter="mes__nome--entra">{{ m }}</h2>
-            }
-            @if (!ehMesAtual()) {
-              <button type="button" class="mes__voltar" (click)="irParaMesAtual()">Voltar para este mês</button>
-            } @else {
-              <span class="mes__apoio">Mês atual</span>
-            }
-          </div>
-          <button type="button" class="mes__seta" (click)="mudarMes(1)" [disabled]="!podeAvancar()" aria-label="Próximo mês">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-          </button>
-        </div>
+        <app-seletor-mes
+          [nome]="nomeMes()"
+          [ehAtual]="ehMesAtual()"
+          [podeVoltar]="podeVoltar()"
+          [podeAvancar]="podeAvancar()"
+          (passo)="mudarMes($event)"
+          (atual)="irParaMesAtual()"
+        />
 
         @if (falhouResumo()) {
           <p class="periodo__falha">Não foi possível carregar os totais deste mês.</p>
@@ -81,13 +71,13 @@
 
       <!-- Filtros: um tipo OU uma categoria (a categoria já diz o tipo) -->
       <div class="filtros" role="group" aria-label="Filtrar movimentações">
-        <div class="segmento" role="group" aria-label="Tipo" [style.--i]="indiceTipo()" [attr.data-i]="indiceTipo()">
-          <span class="segmento__pilula" aria-hidden="true"></span>
+        <div class="mf-segmento" role="group" aria-label="Tipo" [style.--n]="3" [style.--i]="indiceTipo()" [attr.data-tom]="tomTipo()">
+          <span class="mf-segmento__pilula" aria-hidden="true"></span>
           @for (opcao of opcoesTipo; track opcao.rotulo) {
             <button
               type="button"
-              class="segmento__opcao"
-              [class.segmento__opcao--ativa]="tipoExibido() === opcao.valor"
+              class="mf-segmento__opcao"
+              [class.mf-segmento__opcao--ativa]="tipoExibido() === opcao.valor"
               [attr.aria-pressed]="tipoExibido() === opcao.valor"
               (click)="escolherTipo(opcao.valor)"
             >

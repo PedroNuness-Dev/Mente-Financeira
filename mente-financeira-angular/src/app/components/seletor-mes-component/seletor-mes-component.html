@@ -1,0 +1,16 @@
+<button type="button" class="seta" (click)="passo.emit(-1)" [disabled]="!podeVoltar()" aria-label="Mês anterior">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+</button>
+<div class="textos">
+  @for (m of [nome()]; track m) {
+    <h2 class="nome" aria-live="polite" animate.enter="nome--entra">{{ m }}</h2>
+  }
+  @if (!ehAtual()) {
+    <button type="button" class="voltar" (click)="atual.emit()">Voltar para este mês</button>
+  } @else {
+    <span class="apoio">Mês atual</span>
+  }
+</div>
+<button type="button" class="seta" (click)="passo.emit(1)" [disabled]="!podeAvancar()" aria-label="Próximo mês">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+</button>

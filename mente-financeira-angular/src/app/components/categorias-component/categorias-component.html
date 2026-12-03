@@ -1,7 +1,7 @@
 <app-cabecalho-pagina
-  rotulo="Organização"
+  rotulo="Análise"
   titulo="Categorias"
-  descricao="De onde vem e para onde vai o seu dinheiro, separado por categoria."
+  descricao="Para onde foi e de onde veio o seu dinheiro, categoria por categoria."
 />
 
 <app-requer-carteira
@@ -10,12 +10,251 @@
   previa="grade"
 >
   <ng-template>
-    <div class="mf-vazio em-breve">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z" />
-        </svg>
-      <strong>Esta aba está em construção</strong>
-      <span>Em breve, o total de cada categoria e as movimentações de cada uma.</span>
+    <div class="tela" [attr.data-tom]="tom()">
+      <!-- Mês, tipo e o total do tipo comparado ao mês anterior -->
+      <section class="mf-card resumo" aria-label="Resumo do mês">
+        <div class="resumo__controles">
+          <app-seletor-mes
+            [nome]="nomeMes()"
+            [ehAtual]="ehMesAtual()"
+            [podeVoltar]="podeVoltar()"
+            [podeAvancar]="podeAvancar()"
+            (passo)="mudarMes($event)"
+            (atual)="irParaMesAtual()"
+          />
+
+          <div class="mf-segmento" role="group" aria-label="Analisar" [style.--n]="2" [style.--i]="indiceTipo()" [attr.data-tom]="tom()">
+            <span class="mf-segmento__pilula" aria-hidden="true"></span>
+            @for (opcao of opcoesTipo; track opcao.valor) {
+              <button
+                type="button"
+                class="mf-segmento__opcao"
+                [class.mf-segmento__opcao--ativa]="tipo() === opcao.valor"
+                [attr.aria-pressed]="tipo() === opcao.valor"
+                (click)="escolherTipo(opcao.valor)"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="opcao.icone" /></svg>
+                {{ opcao.rotulo }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (estado() === 'pronto') {
+          <div class="resumo__numeros">
+            <p class="resumo__total">
+              <span class="resumo__valor" [appContagemMoeda]="resumo().total"></span>
+              <span class="resumo__legenda">em {{ palavraTipo() }} em {{ mesCurto() }}</span>
+            </p>
+
+            @if (resumo().temBase) {
+              <p class="variacao variacao--{{ humorResumo() }}">
+                @switch (resumo().variacao.direcao) {
+                  @case ('subiu') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                  }
+                  @case ('caiu') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 8v9H8" /></svg>
+                  }
+                }
+                <strong>{{ textoVariacao(resumo().variacao) }}</strong>
+                <span>em relação a {{ mesAnteriorCurto() }} ({{ formatarMoeda(resumo().totalAnterior) }})</span>
+              </p>
+            } @else if (resumo().total > 0) {
+              <p class="variacao variacao--neutro">
+                <span>Sem {{ palavraTipo() }} em {{ mesAnteriorCurto() }} para comparar</span>
+              </p>
+            }
+
+            @if (destaque(); as d) {
+              <p class="resumo__destaque">
+                <span class="resumo__destaque-icone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    @for (p of iconeCategoria(d.categoria.name); track $index) {
+                      <path [attr.d]="p" />
+                    }
+                  </svg>
+                </span>
+                <span>
+                  <strong>{{ d.categoria.name }}</strong> foi a que mais cresceu: {{ fraseComparacao(d) }}.
+                </span>
+              </p>
+            }
+          </div>
+        }
+      </section>
+
+      @switch (estado()) {
+        @case ('carregando') {
+          <div class="corpo" aria-busy="true" aria-label="Carregando a análise">
+            <div class="mf-card ranking">
+              @for (i of [1, 2, 3, 4, 5]; track i) {
+                <div class="mf-esqueleto esqueleto-linha"></div>
+              }
+            </div>
+            <div class="mf-esqueleto esqueleto-detalhe"></div>
+          </div>
+        }
+
+        @case ('erro') {
+          <div class="mf-card mf-vazio falha" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+            </svg>
+            <strong>Não foi possível carregar a análise de {{ mesCurto() }}</strong>
+            <span>Verifique sua conexão e tente de novo.</span>
+            <button type="button" class="mf-btn mf-btn--contorno falha__acao" (click)="tentarDeNovo()">Tentar de novo</button>
+          </div>
+        }
+
+        @case ('pronto') {
+          @if (ranking().length === 0) {
+            <div class="mf-card mf-vazio vazio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" />
+                <rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" />
+              </svg>
+              <strong>Nenhuma {{ tipo() === 'ENTRADA' ? 'entrada' : 'retirada' }} em {{ mesCurto() }}</strong>
+              <span>Quando você registrar {{ tipo() === 'ENTRADA' ? 'um depósito' : 'uma retirada' }}, a categoria dele aparece aqui com o total do mês.</span>
+            </div>
+          } @else {
+            <div class="corpo">
+              <!-- Ranking: barras numa cor só, todas na mesma base (fatia dentro do tipo) -->
+              <section class="mf-card ranking" aria-labelledby="titulo-ranking">
+                <div class="mf-card__cabecalho">
+                  <h2 id="titulo-ranking" class="mf-card__titulo">{{ tipo() === 'ENTRADA' ? 'De onde veio' : 'Para onde foi' }}</h2>
+                  <span class="mf-card__apoio">{{ ranking().length }} {{ ranking().length === 1 ? 'categoria' : 'categorias' }}</span>
+                </div>
+
+                <ul class="linhas" [class.linhas--com-base]="resumo().temBase">
+                  @for (linha of ranking(); track linha.categoria.movementCategoryId; let i = $index) {
+                    <li>
+                      <button
+                        type="button"
+                        class="linha"
+                        [class.linha--exibida]="exibida()?.categoria?.movementCategoryId === linha.categoria.movementCategoryId"
+                        [class.linha--escolhida]="escolhidaId() === linha.categoria.movementCategoryId"
+                        [attr.aria-pressed]="exibida()?.categoria?.movementCategoryId === linha.categoria.movementCategoryId"
+                        aria-controls="detalhe-categoria"
+                        [style.--i]="i"
+                        (click)="escolherCategoria(linha)"
+                      >
+                        <span class="linha__icone" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            @for (p of iconeCategoria(linha.categoria.name); track $index) {
+                              <path [attr.d]="p" />
+                            }
+                          </svg>
+                        </span>
+                        <span class="linha__topo">
+                          <span class="linha__nome">{{ linha.categoria.name }}</span>
+                          <span class="linha__valor">{{ formatarMoeda(linha.total) }}</span>
+                        </span>
+                        <span class="linha__trilho" aria-hidden="true">
+                          <span class="linha__barra" [style.width.%]="linha.percentual"></span>
+                        </span>
+                        <span class="linha__fatia">{{ arredondar(linha.percentual) }}%</span>
+                        @if (resumo().temBase) {
+                          <span class="selo selo--{{ humorDaVariacao(linha.variacao, tipo()) }}" [attr.aria-label]="'Em relação a ' + mesAnteriorCurto() + ': ' + textoVariacao(linha.variacao)">
+                            {{ textoVariacao(linha.variacao) }}
+                          </span>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+
+              <!-- Detalhe: painel ao lado no desktop, folha que sobe da base no celular -->
+              @if (exibida(); as linha) {
+                @if (escolhidaId() !== null) {
+                  <div class="fundo" aria-hidden="true" (click)="fecharDetalhe()" animate.enter="fundo--entra"></div>
+                }
+                <aside
+                  id="detalhe-categoria"
+                  class="mf-card detalhe"
+                  [class.detalhe--aberto]="escolhidaId() !== null"
+                  [attr.aria-label]="'Detalhe de ' + linha.categoria.name"
+                >
+                  <span class="detalhe__alca" aria-hidden="true"></span>
+                  <button type="button" class="detalhe__fechar" (click)="fecharDetalhe()" aria-label="Fechar detalhe">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  </button>
+
+                  @for (id of [linha.categoria.movementCategoryId]; track id) {
+                    <div class="detalhe__conteudo" animate.enter="detalhe__conteudo--entra">
+                      <header class="detalhe__topo">
+                        <span class="detalhe__icone" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            @for (p of iconeCategoria(linha.categoria.name); track $index) {
+                              <path [attr.d]="p" />
+                            }
+                          </svg>
+                        </span>
+                        <div>
+                          <h2 class="detalhe__nome">{{ linha.categoria.name }}</h2>
+                          <p class="detalhe__apoio">{{ arredondar(linha.percentual) }}% das {{ palavraTipo() }} de {{ mesCurto() }}</p>
+                        </div>
+                      </header>
+
+                      <p class="detalhe__total">{{ formatarMoeda(linha.total) }}</p>
+
+                      @if (comparacao(); as c) {
+                        <div class="comparar" role="img" [attr.aria-label]="fraseComparacao(linha)">
+                          <div class="comparar__linha">
+                            <span class="comparar__mes">{{ mesCurto() }}</span>
+                            <span class="comparar__trilho"><span class="comparar__barra" [style.width.%]="c.atual"></span></span>
+                            <span class="comparar__valor">{{ formatarMoeda(linha.total) }}</span>
+                          </div>
+                          <div class="comparar__linha comparar__linha--anterior">
+                            <span class="comparar__mes">{{ mesAnteriorCurto() }}</span>
+                            <span class="comparar__trilho"><span class="comparar__barra" [style.width.%]="c.anterior"></span></span>
+                            <span class="comparar__valor">{{ formatarMoeda(linha.totalAnterior) }}</span>
+                          </div>
+                        </div>
+                        <p class="detalhe__frase">{{ fraseComparacao(linha) }}.</p>
+                      }
+
+                      <div class="detalhe__lista">
+                        <h3 class="detalhe__subtitulo">
+                          {{ tipo() === 'ENTRADA' ? 'Depósitos' : 'Retiradas' }} de {{ mesCurto() }}
+                        </h3>
+                        @switch (estadoDetalhe()) {
+                          @case ('carregando') {
+                            @for (i of [1, 2, 3]; track i) {
+                              <div class="mf-esqueleto esqueleto-mov"></div>
+                            }
+                          }
+                          @case ('erro') {
+                            <p class="detalhe__aviso">Não foi possível carregar as movimentações desta categoria.</p>
+                          }
+                          @default {
+                            <ul class="movs">
+                              @for (mov of movimentacoesDetalhe().slice(0, limiteDetalhe); track mov.movementId) {
+                                <li app-item-movimentacao [movimentacao]="mov" quando="data"></li>
+                              }
+                            </ul>
+                            @if (linkHistorico(); as q) {
+                              <a class="mf-link detalhe__historico" routerLink="/movimentacoes" [queryParams]="q">
+                                @if (movimentacoesDetalhe().length > limiteDetalhe) {
+                                  Ver as {{ movimentacoesDetalhe().length }} no histórico
+                                } @else {
+                                  Ver no histórico
+                                }
+                              </a>
+                            }
+                          }
+                        }
+                      </div>
+                    </div>
+                  }
+                </aside>
+              }
+            </div>
+          }
+
+        }
+      }
     </div>
   </ng-template>
 </app-requer-carteira>

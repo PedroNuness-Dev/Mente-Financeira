@@ -515,6 +515,97 @@
   }
 }
 
+/* ---------- Segmento: escolha única entre poucas opções, com pílula que desliza ----------
+   Uso: <div class="mf-segmento" role="group" [style.--n]="3" [style.--i]="indiceAtivo" data-tom="entrada|saida">
+          <span class="mf-segmento__pilula"></span> <button class="mf-segmento__opcao">…</button> … */
+.mf-segmento {
+  /* Cor da pílula pelo data-tom do grupo: neutra, verde (entrada) ou dourada (saída) */
+  --pilula: var(--ink-faint);
+  --pilula-texto: var(--ink);
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  padding: 0.25rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+
+  &[data-tom='entrada'] {
+    --pilula: var(--primary-light);
+    --pilula-texto: var(--success-ink);
+  }
+
+  &[data-tom='saida'] {
+    --pilula: var(--accent-gold);
+    --pilula-texto: color-mix(in srgb, var(--accent-gold) 78%, var(--ink));
+  }
+
+  &__pilula {
+    position: absolute;
+    inset: 0.25rem auto 0.25rem 0.25rem;
+    width: calc((100% - 0.5rem) / var(--n, 3));
+    border: 1px solid color-mix(in srgb, var(--pilula) 40%, transparent);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--pilula) 16%, var(--surface));
+    box-shadow: 0 1px 2px rgba(18, 33, 28, 0.08), 0 4px 12px -6px rgba(18, 33, 28, 0.3);
+    transform: translateX(calc(var(--i, 0) * 100%));
+    transition:
+      transform var(--dur-slow) var(--ease-spring),
+      background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out);
+  }
+
+  &__opcao {
+    position: relative; /* acima da pílula */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-out);
+
+    svg {
+      flex-shrink: 0;
+      width: 0.95rem;
+      height: 0.95rem;
+      transition: transform var(--dur-base) var(--ease-spring);
+    }
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-light);
+      outline-offset: 1px;
+    }
+
+    &--ativa,
+    &--ativa:hover {
+      color: var(--pilula-texto);
+    }
+
+    &--ativa svg {
+      transform: scale(1.12);
+    }
+  }
+}
+
+@media (max-width: 560px) {
+  .mf-segmento__opcao {
+    padding: 0.55rem 0.5rem;
+  }
+}
+
 /* ---------- Link com sublinhado animado ---------- */
 .mf-link {
   padding: 0;

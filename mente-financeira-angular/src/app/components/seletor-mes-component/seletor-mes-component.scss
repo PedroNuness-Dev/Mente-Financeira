@@ -1,0 +1,84 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .seta {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      transform var(--dur-base) var(--ease-spring);
+
+    svg {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--surface-sunken);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-light);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+  }
+
+  .textos {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 11.5rem;
+    text-align: center;
+  }
+
+  .nome {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .nome--entra {
+    animation: mf-drop-in var(--dur-slow) var(--ease-spring);
+  }
+
+  .apoio,
+  .voltar {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-faint);
+  }
+
+  .voltar {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--link);
+    font-family: inherit;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

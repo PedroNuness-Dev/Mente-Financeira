@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, forkJoin, of, Subscription } from 'rxjs';
 import { CabecalhoPaginaComponent } from '../cabecalho-pagina-component/cabecalho-pagina-component';
 import { RequerCarteiraComponent } from '../requer-carteira-component/requer-carteira-component';
@@ -6,6 +7,7 @@ import { ItemMovimentacaoComponent } from '../item-movimentacao-component/item-m
 import { NovaMovimentacaoComponent } from '../nova-movimentacao-component/nova-movimentacao-component';
 import { ExcluirMovimentacaoComponent } from '../excluir-movimentacao-component/excluir-movimentacao-component';
 import { FiltroCategoriaComponent } from '../filtro-categoria-component/filtro-categoria-component';
+import { SeletorMesComponent } from '../seletor-mes-component/seletor-mes-component';
 import { ContagemMoedaDirective } from '../../directives/contagem-moeda.directive';
 import { CarteiraService } from '../../services/carteira/carteira-service';
 import { CategoriaService } from '../../services/categoria/categoria-service';
@@ -17,6 +19,7 @@ import { Categoria } from '../../interfaces/movimentacao/Categoria';
 import { agruparPorDia, CategoriasDoFiltro, efeitoExclusao, juntarCategorias } from '../../utils/historico';
 import { formatarMoeda } from '../../utils/formatar-moeda';
 import { formatarMesAno, lerDataHora } from '../../utils/formatar-data';
+import { mesDaUrl, primeiroDiaDoMes, tomDoTipo } from '../../utils/mes';
 
 /** Quantas movimentações cada "Carregar mais" traz. */
 export const TAMANHO_PAGINA = 20;
@@ -30,8 +33,6 @@ const OPCOES_TIPO: { valor: TipoMovimentacao | null; rotulo: string; icone: stri
   { valor: 'ENTRADA', rotulo: 'Depósitos', icone: ['M17 7 7 17M17 17H7V7'] },
   { valor: 'RETIRADA', rotulo: 'Retiradas', icone: ['M7 17 17 7M7 7h10v10'] },
 ];
-
-const primeiroDiaDoMes = (data: Date) => new Date(data.getFullYear(), data.getMonth(), 1);
 
 /**
  * Aba Movimentações: o histórico mês a mês, com o resumo do mês, filtro por tipo ou por
@@ -47,6 +48,7 @@ const primeiroDiaDoMes = (data: Date) => new Date(data.getFullYear(), data.getMo
     NovaMovimentacaoComponent,
     ExcluirMovimentacaoComponent,
     FiltroCategoriaComponent,
+    SeletorMesComponent,
     ContagemMoedaDirective,
   ],
   templateUrl: './movimentacoes-component.html',
@@ -93,6 +95,8 @@ export class MovimentacoesComponent {
     return categoria ? categoria.movementType : this.tipo();
   });
   readonly indiceTipo = computed(() => OPCOES_TIPO.findIndex((o) => o.valor === this.tipoExibido()));
+  /** Tom da pílula do seletor de tipo: verde nos depósitos, dourado nas retiradas. */
+  readonly tomTipo = computed(() => tomDoTipo(this.tipoExibido()));
 
   // ---------- Lista ----------
   readonly estado = signal<EstadoLista>('carregando');
@@ -135,6 +139,8 @@ export class MovimentacoesComponent {
   readonly formatarMoeda = formatarMoeda;
 
   constructor() {
+    this.aplicarFiltroDaUrl();
+
     // A lista só é buscada com a carteira confirmada; muda junto com mês, tipo e categoria
     effect(() => {
       const filtro = { mes: this.mes(), tipo: this.tipo(), categoriaId: this.categoriaId() };
@@ -165,6 +171,18 @@ export class MovimentacoesComponent {
       this.requisicaoLista?.unsubscribe();
       if (this.timerAviso) clearTimeout(this.timerAviso);
     });
+  }
+
+  /**
+   * Vindo de outra aba já filtrada (Categorias → "Ver no histórico"): ?categoria=5&mes=2026-11.
+   * Um mês futuro ou inválido é ignorado.
+   */
+  private aplicarFiltroDaUrl(): void {
+    const params = inject(ActivatedRoute).snapshot.queryParamMap;
+    const mes = mesDaUrl(params.get('mes'));
+    if (mes && mes <= this.mesAtual) this.mes.set(mes);
+    const categoria = Number(params.get('categoria'));
+    if (Number.isInteger(categoria) && categoria > 0) this.categoriaId.set(categoria);
   }
 
   // ---------- Ações dos filtros ----------

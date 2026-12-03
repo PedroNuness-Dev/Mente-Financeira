@@ -18,90 +18,6 @@
   gap: 1.25rem 2.5rem;
 }
 
-.mes {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  &__seta {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    color: var(--ink);
-    cursor: pointer;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-base) var(--ease-spring);
-
-    svg {
-      width: 1.1rem;
-      height: 1.1rem;
-    }
-
-    &:hover:not(:disabled) {
-      border-color: var(--border-strong);
-      background: var(--surface-sunken);
-    }
-
-    &:active:not(:disabled) {
-      transform: scale(0.92);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--primary-light);
-      outline-offset: 2px;
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-  }
-
-  &__textos {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 11.5rem;
-    text-align: center;
-  }
-
-  &__nome {
-    font-size: 1.15rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
-
-  &__nome--entra {
-    animation: mf-drop-in var(--dur-slow) var(--ease-spring);
-  }
-
-  &__apoio,
-  &__voltar {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--ink-faint);
-  }
-
-  &__voltar {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--link);
-    font-family: inherit;
-    cursor: pointer;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
 
 .totais {
   display: grid;
@@ -173,88 +89,6 @@
 }
 
 /* Tipo: três opções do mesmo tamanho com uma pílula que desliza até a escolhida */
-.segmento {
-  /* Cor da pílula: neutra em "Todas", verde nos depósitos, dourada nas retiradas */
-  --pilula: var(--ink-faint);
-  --pilula-texto: var(--ink);
-  position: relative;
-  display: grid;
-  flex-shrink: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 0.25rem;
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-
-  &[data-i='1'] {
-    --pilula: var(--primary-light);
-    --pilula-texto: var(--success-ink);
-  }
-
-  &[data-i='2'] {
-    --pilula: var(--accent-gold);
-    --pilula-texto: color-mix(in srgb, var(--accent-gold) 78%, var(--ink));
-  }
-
-  &__pilula {
-    position: absolute;
-    inset: 0.25rem auto 0.25rem 0.25rem;
-    width: calc((100% - 0.5rem) / 3);
-    border: 1px solid color-mix(in srgb, var(--pilula) 40%, transparent);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--pilula) 16%, var(--surface));
-    box-shadow: 0 1px 2px rgba(18, 33, 28, 0.08), 0 4px 12px -6px rgba(18, 33, 28, 0.3);
-    transform: translateX(calc(var(--i, 0) * 100%));
-    transition:
-      transform var(--dur-slow) var(--ease-spring),
-      background-color var(--dur-base) var(--ease-out),
-      border-color var(--dur-base) var(--ease-out);
-  }
-
-  &__opcao {
-    position: relative; /* acima da pílula */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    padding: 0.55rem 1rem;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--ink-soft);
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: color var(--dur-fast) var(--ease-out);
-
-    svg {
-      flex-shrink: 0;
-      width: 0.95rem;
-      height: 0.95rem;
-      transition: transform var(--dur-base) var(--ease-spring);
-    }
-
-    &:hover {
-      color: var(--ink);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--primary-light);
-      outline-offset: 1px;
-    }
-
-    &--ativa,
-    &--ativa:hover {
-      color: var(--pilula-texto);
-    }
-
-    &--ativa svg {
-      transform: scale(1.12);
-    }
-  }
-}
-
 .limpar {
   display: inline-flex;
   align-items: center;
@@ -481,7 +315,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .mes {
+  .periodo app-seletor-mes {
     justify-content: space-between;
   }
 }
@@ -501,7 +335,7 @@
     flex-wrap: wrap;
   }
 
-  .segmento {
+  .mf-segmento {
     flex: 1 1 100%;
   }
 
@@ -553,10 +387,6 @@
   .mais {
     align-self: stretch;
     width: 100%;
-  }
-
-  .segmento__opcao {
-    padding: 0.55rem 0.5rem;
   }
 
   .limpar__texto {

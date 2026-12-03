@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { MovimentacoesComponent, TAMANHO_PAGINA } from './movimentacoes-component';
 import { Movimentacao, TipoMovimentacao } from '../../interfaces/movimentacao/Movimentacao';
@@ -162,5 +162,36 @@ describe('MovimentacoesComponent', () => {
     httpMock.expectOne(ehHistorico).flush(pagina([mov(2)], 1));
     httpMock.expectOne((req) => req.url.endsWith('/analysis')).flush({ totalAmount: 0, income: 500, withdrawal: 160, categoryBreakdown: [] });
     httpMock.expectOne(`${API}/balance`).flush({ balance: 340 });
+  });
+});
+
+describe('MovimentacoesComponent vindo de outra aba (?categoria&mes)', () => {
+  it('abre no mês e na categoria da URL', async () => {
+    const hoje = new Date();
+    const anterior = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+    const mes = `${anterior.getFullYear()}-${String(anterior.getMonth() + 1).padStart(2, '0')}`;
+
+    await TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ categoria: '5', mes }) } } },
+      ],
+      imports: [MovimentacoesComponent],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(MovimentacoesComponent);
+    const httpMock = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    httpMock.expectOne(`${API}/check`).flush({ haveWallet: true });
+    await fixture.whenStable();
+
+    const req = httpMock.expectOne((r) => r.url === URL_HISTORICO);
+    expect(req.request.params.get('initialDate')).toBe(formatarDataIso(anterior));
+    expect(req.request.params.get('movementCategory')).toBe('5');
+    expect(fixture.componentInstance.ehMesAtual()).toBe(false);
+    req.flush(pagina([]));
+    httpMock.match(() => true).forEach((r) => r.flush(r.request.url.endsWith('balance') ? { balance: 0 } : []));
   });
 });
