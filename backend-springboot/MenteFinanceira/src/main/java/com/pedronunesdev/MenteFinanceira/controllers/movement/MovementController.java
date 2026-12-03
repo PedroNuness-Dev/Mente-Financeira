@@ -2,8 +2,10 @@ package com.pedronunesdev.MenteFinanceira.controllers.movement;
 
 import com.pedronunesdev.MenteFinanceira.dto.movement.AnalysisMovementCategory;
 import com.pedronunesdev.MenteFinanceira.dto.movement.MovementResponse;
+import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
 import com.pedronunesdev.MenteFinanceira.services.movement.MovementService;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
@@ -32,9 +34,11 @@ public class MovementController {
     public ResponseEntity<PagedModel<MovementResponse>> findMovementHistory(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate initialDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate finalDate,
+            @RequestParam(required = false) MovementType movementType,
+            @RequestParam(required = false) @Min(1) Long movementCategory,
             @PageableDefault(size = 20, sort = "executionDate", direction = Sort.Direction.DESC) @ParameterObject Pageable pageable){
 
-        Page<MovementResponse> movementHistory = movementService.findMovementHistory(initialDate,finalDate,pageable);
+        Page<MovementResponse> movementHistory = movementService.findMovementHistory(initialDate,finalDate,movementType, movementCategory, pageable);
 
         return ResponseEntity.ok(new PagedModel<>(movementHistory));
     }

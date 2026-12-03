@@ -3,6 +3,7 @@ package com.pedronunesdev.MenteFinanceira.repositories.movement;
 import com.pedronunesdev.MenteFinanceira.domain.movement.Movement;
 import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
 import com.pedronunesdev.MenteFinanceira.dto.movement.TotalByCategory;
+import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -30,9 +31,57 @@ public interface MovementRepository extends JpaRepository<Movement,Long> {
     @Query("""
     SELECT m FROM Movement m
     WHERE m.wallet.user.id = :id
+    AND m.executionDate >= :start
+    AND m.executionDate < :end
+    AND m.movementType = :movementType
+""")
+    Page<Movement> findMovementsByDateAndMovementType(
+            @Param("id") Long userId,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end,
+            @Param("movementType") MovementType movementType,
+            Pageable pageable);
+
+    @Query("""
+    SELECT m FROM Movement m
+    WHERE m.wallet.user.id = :id
+    AND m.executionDate >= :start
+    AND m.executionDate < :end
+    AND m.movementCategory.movementCategoryId = :movementCategoryId
+""")
+    Page<Movement> findMovementsByDateAndMovementCategoryId(
+            @Param("id") Long userId,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end,
+            @Param("movementCategoryId") Long movementCategoryId,
+            Pageable pageable);
+
+    @Query("""
+    SELECT m FROM Movement m
+    WHERE m.wallet.user.id = :id
 """)
     Page<Movement> findAllMovementsByUser(
             @Param("id") Long userId,
+            Pageable pageable);
+
+    @Query("""
+    SELECT m FROM Movement m
+    WHERE m.wallet.user.id = :id
+    AND m.movementType = :movementType
+""")
+    Page<Movement> findAllMovementsByUserAndMovementType(
+            @Param("id") Long userId,
+            @Param("movementType") MovementType movementType,
+            Pageable pageable);
+
+    @Query("""
+    SELECT m FROM Movement m
+    WHERE m.wallet.user.id = :id
+    AND m.movementCategory.movementCategoryId = :movementCategoryId
+""")
+    Page<Movement> findAllMovementsByUserAndMovementCategoryId(
+            @Param("id") Long userId,
+            @Param("movementCategoryId") Long movementCategoryId,
             Pageable pageable);
 
     @Query("""

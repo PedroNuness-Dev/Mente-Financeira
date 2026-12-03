@@ -87,9 +87,11 @@ public class MovementService {
     }
 
     @Transactional(readOnly = true)
-    public Page<MovementResponse> findMovementHistory(LocalDate initialDate, LocalDate finalDate, Pageable pageable){
+    public Page<MovementResponse> findMovementHistory(LocalDate initialDate, LocalDate finalDate, MovementType movementType, Long movementCategory, Pageable pageable){
 
         validateDateRequest(initialDate,finalDate);
+
+        validateTypeAndCategoryRequest(movementType, movementCategory);
 
         validateSort(pageable.getSort());
 
@@ -100,17 +102,14 @@ public class MovementService {
         log.info("Buscando histórico de movimentações. userId={}, inicio={}, fim={}, pagina={}, tamanho={}",
                 userId, initialDate, finalDate, pageable.getPageNumber(), pageable.getPageSize());
 
-        if (initialDate == null && finalDate == null){
-            movements = movementRepository.findAllMovementsByUser(userId, pageable);
-
-            log.info("Histórico completo retornado. userId={}, registrosNaPagina={}, totalDeRegistros={}",
-                    userId, movements.getNumberOfElements(), movements.getTotalElements());
-
-            return movements.map(movementMapper::toDto);
+        if (initialDate != null && finalDate != null){
+            movements = findMovementByDate(userId, initialDate, finalDate, movementType, movementCategory ,pageable);
         }
         else{
-            return findMovementByDate(userId, initialDate, finalDate, pageable);
+            movements = findAllMovements(userId, movementType, movementCategory, pageable);
         }
+
+        return movements.map(movementMapper::toDto);
     }
 
     @Transactional(readOnly = true)
@@ -194,19 +193,72 @@ public class MovementService {
         return new RollBackBalance(movementType,transactionAmount);
     }
 
-    private Page<MovementResponse> findMovementByDate(Long userId, LocalDate initialDate, LocalDate finalDate, Pageable pageable){
+    private Page<Movement> findMovementByDate(Long userId, LocalDate initialDate, LocalDate finalDate,
+                                                      MovementType movementType, Long movementCategory, Pageable pageable){
 
         validatePeriodDate(initialDate,finalDate);
 
         LocalDateTime initialDateFormatWithTime = formatInitialDate(initialDate);
         LocalDateTime finalDateFormatWithTime = formatFinalDate(finalDate);
 
-        Page<Movement> movements = movementRepository.findMovementsByDate(userId, initialDateFormatWithTime, finalDateFormatWithTime, pageable);
+        boolean isSearchMovementCategory = movementCategory != null;
+        boolean isSearchMovementType = movementType != null;
 
-        log.info("Histórico por período retornado. userId={}, inicio={}, fim={}, registrosNaPagina={}, totalDeRegistros={}",
-                userId, initialDate, finalDate, movements.getNumberOfElements(), movements.getTotalElements());
+        if (isSearchMovementType){
+            Page<Movement> movements = movementRepository.findMovementsByDateAndMovementType(userId, initialDateFormatWithTime,
+                    finalDateFormatWithTime, movementType,pageable);
 
-        return movements.map(movementMapper::toDto);
+            log.info("Histórico por período e por tipo retornado. userId={}, inicio={}, fim={}, tipo={}, registrosNaPagina={}, totalDeRegistros={}",
+                    userId, initialDate, finalDate, movementType,movements.getNumberOfElements(), movements.getTotalElements());
+
+            return movements;
+        } else if (isSearchMovementCategory) {
+            Page<Movement> movements = movementRepository.findMovementsByDateAndMovementCategoryId(userId, initialDateFormatWithTime,
+                    finalDateFormatWithTime, movementCategory, pageable);
+
+            log.info("Histórico por período e por tipo retornado. userId={}, inicio={}, fim={}, categoria={}, registrosNaPagina={}, totalDeRegistros={}",
+                    userId, initialDate, finalDate, movementCategory,movements.getNumberOfElements(), movements.getTotalElements());
+
+            return movements;
+        }
+        else {
+            Page<Movement> movements = movementRepository.findMovementsByDate(userId, initialDateFormatWithTime, finalDateFormatWithTime, pageable);
+
+            log.info("Histórico por período retornado. userId={}, inicio={}, fim={}, registrosNaPagina={}, totalDeRegistros={}",
+                    userId, initialDate, finalDate, movements.getNumberOfElements(), movements.getTotalElements());
+
+            return movements;
+        }
+    }
+
+    private Page<Movement> findAllMovements(Long userId, MovementType movementType, Long movementCategory, Pageable pageable){
+
+        boolean isSearchMovementCategory = movementCategory != null;
+        boolean isSearchMovementType = movementType != null;
+
+        if (isSearchMovementType){
+            Page<Movement> movements = movementRepository.findAllMovementsByUserAndMovementType(userId, movementType, pageable);
+
+            log.info("Histórico de movimentos retornado. userId={}, tipo={}, registrosNaPagina={}, totalDeRegistros={}",
+                    userId, movementType,movements.getNumberOfElements(), movements.getTotalElements());
+
+            return movements;
+        } else if (isSearchMovementCategory) {
+            Page<Movement> movements = movementRepository.findAllMovementsByUserAndMovementCategoryId(userId, movementCategory, pageable);
+
+            log.info("Histórico de movimentos retornado. userId={}, categoria={}, registrosNaPagina={}, totalDeRegistros={}",
+                    userId, movementCategory, movements.getNumberOfElements(), movements.getTotalElements());
+
+            return movements;
+        }
+        else {
+            Page<Movement> movements = movementRepository.findAllMovementsByUser(userId, pageable);
+
+            log.info("Histórico de movimentos retornado. userId={}, registrosNaPagina={}, totalDeRegistros={}",
+                    userId, movements.getNumberOfElements(), movements.getTotalElements());
+
+            return movements;
+        }
     }
 
     private LocalDateTime formatInitialDate(LocalDate initialDate){
@@ -237,6 +289,13 @@ public class MovementService {
         if ((initialDate == null && finalDate != null) || (initialDate != null && finalDate == null)){
             log.warn("Requisição com apenas uma das datas informada. inicio={}, fim={}", initialDate, finalDate);
             throw new BusinessRuleException("As datas passadas para busca estão em desconformidade, as duas são obrigatórias para a busca");
+        }
+    }
+
+    private void validateTypeAndCategoryRequest(MovementType movementType, Long movementCategory){
+        if (movementCategory != null && movementType != null){
+            log.warn("Requisição inválido, apenas um filtro é permitido por vez ");
+            throw new BusinessRuleException("Os filtros passados para as movimentações quebram uma regra, apenas um filtro por vez, tipo ou categoria");
         }
     }
 
