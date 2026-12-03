@@ -64,3 +64,36 @@ export function formatarDataCurta(data: string | null | undefined): string {
   const diaMes = `${doisDigitos(lida.getDate())}/${doisDigitos(lida.getMonth() + 1)}`;
   return `${diaMes} às ${doisDigitos(lida.getHours())}:${doisDigitos(lida.getMinutes())}`;
 }
+
+/** "2026-11-14T13:20:05" -> "13:20" */
+export function formatarHora(data: string | null | undefined): string {
+  const lida = lerDataHora(data);
+  return lida ? `${doisDigitos(lida.getHours())}:${doisDigitos(lida.getMinutes())}` : '';
+}
+
+/** "2026-11-14T13:20:05" -> "14/11" */
+export function formatarDiaMes(data: string | null | undefined): string {
+  const lida = lerDataHora(data);
+  return lida ? `${doisDigitos(lida.getDate())}/${doisDigitos(lida.getMonth() + 1)}` : '';
+}
+
+/**
+ * Título de um grupo de movimentações do mesmo dia: "Hoje", "Ontem" ou
+ * "Sexta, 14 de novembro" (com o ano quando não é o ano de `hoje`).
+ */
+export function rotuloDia(dia: Date, hoje: Date = new Date()): string {
+  const semHora = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diferencaDias = Math.round((semHora(hoje) - semHora(dia)) / 86_400_000);
+  if (diferencaDias === 0) return 'Hoje';
+  if (diferencaDias === 1) return 'Ontem';
+
+  const semana = dia.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '');
+  const ano = dia.getFullYear() !== hoje.getFullYear() ? ` de ${dia.getFullYear()}` : '';
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${dia.getDate()} de ${MESES[dia.getMonth()]}${ano}`;
+}
+
+/** "Dezembro de 2026" */
+export function formatarMesAno(mes: Date): string {
+  const nome = MESES[mes.getMonth()];
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${mes.getFullYear()}`;
+}

@@ -320,23 +320,10 @@
                   <strong>Não foi possível carregar</strong>
                   <span>Tente atualizar a página em instantes.</span>
                 </div>
-              } @else if (ultimasFormatadas().length) {
+              } @else if (ultimas()?.length) {
                 <ul class="mf-lista">
-                  @for (mov of ultimasFormatadas(); track mov.id) {
-                    <li class="mf-lista__item">
-                      <span class="mf-lista__icone" [style.--tom]="mov.entrada ? 'var(--primary-light)' : 'var(--accent-gold)'">
-                        @if (mov.entrada) {
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7 7 17M17 17H7V7" /></svg>
-                        } @else {
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
-                        }
-                      </span>
-                      <span class="mf-lista__textos">
-                        <strong class="mf-lista__titulo">{{ mov.categoria }}</strong>
-                        <span class="mf-lista__apoio">{{ mov.entrada ? 'Entrada' : 'Saída' }} · {{ mov.data }}</span>
-                      </span>
-                      <span class="mf-lista__valor">{{ mov.valor }}</span>
-                    </li>
+                  @for (mov of ultimas() ?? []; track mov.movementId) {
+                    <li app-item-movimentacao [movimentacao]="mov"></li>
                   }
                 </ul>
               } @else {

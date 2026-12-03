@@ -94,7 +94,7 @@ describe('HomeComponent', () => {
     expect(component.percentualGasto()).toBe(40);
   });
 
-  it('formata as últimas movimentações que chegam com data ISO', async () => {
+  it('mostra as últimas movimentações com a categoria, o tipo por extenso e a data', async () => {
     responderCarteira(true, 100);
     httpMock.expectOne(urlAnalise).flush(analise({}));
     httpMock.expectOne(urlUltimas).flush({
@@ -107,15 +107,32 @@ describe('HomeComponent', () => {
           movementCategory: { movementCategoryId: 5, name: 'Mercado', movementType: 'RETIRADA' },
           description: 'feira',
         },
+        {
+          movementId: 8,
+          movedAmount: 900,
+          executionDate: '2026-11-10T08:00:00',
+          movementType: 'ENTRADA',
+          movementCategory: { movementCategoryId: 1, name: 'Salário', movementType: 'ENTRADA' },
+          description: null,
+        },
       ],
     });
+    httpMock.expectOne(urlAnterior).flush(analise({}));
+    httpMock.expectOne(urlDestaques).flush({ content: [] });
     await fixture.whenStable();
+    fixture.detectChanges();
 
-    const [mov] = component.ultimasFormatadas();
-    expect(mov.id).toBe(7);
-    expect(mov.data).toBe('14/11 às 13:20');
-    expect(mov.categoria).toBe('Mercado');
-    expect(mov.entrada).toBe(false);
+    const linhas: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('li.item'));
+    expect(linhas.length).toBe(2);
+    expect(linhas[0].querySelector('.titulo')?.textContent).toBe('Mercado');
+    expect(linhas[0].querySelector('.tipo')?.textContent).toBe('Retirada');
+    expect(linhas[0].textContent).toContain('14/11');
+    expect(linhas[0].querySelector('.descricao')?.textContent).toBe('feira');
+    expect(linhas[1].classList).toContain('item--entrada');
+    expect(linhas[1].querySelector('.tipo')?.textContent).toBe('Depósito');
+    expect(linhas[1].querySelector('.descricao--vazia')?.textContent).toBe('Sem descrição');
+    // Sem botão de excluir na visão geral
+    expect(fixture.nativeElement.querySelector('.excluir')).toBeNull();
   });
 
   it('ordena as saídas por categoria, da maior para a menor, ignorando entradas', async () => {

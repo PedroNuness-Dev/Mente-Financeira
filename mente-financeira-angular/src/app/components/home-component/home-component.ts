@@ -9,6 +9,7 @@ import { MovimentacaoService } from '../../services/movimentacao/movimentacao-se
 import { AnaliseMensal } from '../../interfaces/movimentacao/AnaliseMensal';
 import { Movimentacao, TipoMovimentacao } from '../../interfaces/movimentacao/Movimentacao';
 import { NovaMovimentacaoComponent } from '../nova-movimentacao-component/nova-movimentacao-component';
+import { ItemMovimentacaoComponent } from '../item-movimentacao-component/item-movimentacao-component';
 import { OnboardingComponent } from '../onboarding-component/onboarding-component';
 import { ConviteCarteiraComponent } from '../convite-carteira-component/convite-carteira-component';
 import { ContagemMoedaDirective } from '../../directives/contagem-moeda.directive';
@@ -30,7 +31,14 @@ const QTD_DESTAQUES = 50;
  */
 @Component({
   selector: 'app-home-component',
-  imports: [OnboardingComponent, ConviteCarteiraComponent, NovaMovimentacaoComponent, ContagemMoedaDirective, RouterLink],
+  imports: [
+    OnboardingComponent,
+    ConviteCarteiraComponent,
+    NovaMovimentacaoComponent,
+    ItemMovimentacaoComponent,
+    ContagemMoedaDirective,
+    RouterLink,
+  ],
   templateUrl: './home-component.html',
   styleUrl: './home-component.scss',
 })
@@ -135,19 +143,6 @@ export class HomeComponent implements OnInit {
   readonly mostrarComparativo = computed(() => temBaseComparativo(this.analiseAnterior()));
   readonly ritmo = computed(() => calcularRitmo(this.entradas(), this.saidas(), this.hoje));
   readonly diaMinimoProjecao = DIA_MINIMO_PROJECAO;
-
-  readonly ultimasFormatadas = computed(() =>
-    (this.ultimas() ?? []).map((mov) => {
-      const entrada = mov.movementType === 'ENTRADA';
-      return {
-        id: mov.movementId,
-        entrada,
-        categoria: mov.movementCategory.name,
-        data: formatarDataCurta(mov.executionDate),
-        valor: `${entrada ? '+' : '−'} ${formatarMoeda(mov.movedAmount)}`,
-      };
-    }),
-  );
 
   constructor() {
     // Sem carteira, a configuração inicial abre sozinha só na primeira entrada da conta no app

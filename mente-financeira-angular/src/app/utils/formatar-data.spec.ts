@@ -1,4 +1,4 @@
-import { formatarDataBr, formatarDataCurta, formatarDataIso, lerDataHora } from './formatar-data';
+import { formatarDataBr, formatarDataCurta, formatarDataIso, formatarDiaMes, formatarHora, formatarMesAno, lerDataHora, rotuloDia } from './formatar-data';
 
 describe('lerDataHora', () => {
   it('lê o ISO do Jackson como horário local', () => {
@@ -48,5 +48,40 @@ describe('formatarDataBr', () => {
 describe('formatarDataCurta', () => {
   it('mostra dia/mês e hora:minuto', () => {
     expect(formatarDataCurta('2026-11-14T09:05:59.999')).toBe('14/11 às 09:05');
+  });
+});
+
+describe('formatarHora e formatarDiaMes', () => {
+  it('extraem a hora e o dia/mês com zeros à esquerda', () => {
+    expect(formatarHora('2026-03-04T09:05:00')).toBe('09:05');
+    expect(formatarDiaMes('2026-03-04T09:05:00')).toBe('04/03');
+  });
+
+  it('devolvem vazio quando não dá para ler a data', () => {
+    expect(formatarHora(null)).toBe('');
+    expect(formatarDiaMes('lixo')).toBe('');
+  });
+});
+
+describe('rotuloDia', () => {
+  const hoje = new Date(2026, 11, 3, 10, 0);
+
+  it('usa "Hoje" e "Ontem" mesmo com horas diferentes', () => {
+    expect(rotuloDia(new Date(2026, 11, 3, 23, 59), hoje)).toBe('Hoje');
+    expect(rotuloDia(new Date(2026, 11, 2, 0, 1), hoje)).toBe('Ontem');
+  });
+
+  it('mostra o dia da semana sem "-feira" e o mês por extenso', () => {
+    expect(rotuloDia(new Date(2026, 10, 27), hoje)).toBe('Sexta, 27 de novembro');
+  });
+
+  it('acrescenta o ano quando o dia é de outro ano', () => {
+    expect(rotuloDia(new Date(2025, 11, 31), hoje)).toBe('Quarta, 31 de dezembro de 2025');
+  });
+});
+
+describe('formatarMesAno', () => {
+  it('escreve o mês com inicial maiúscula', () => {
+    expect(formatarMesAno(new Date(2026, 11, 1))).toBe('Dezembro de 2026');
   });
 });

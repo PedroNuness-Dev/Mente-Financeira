@@ -1,0 +1,177 @@
+/* Linha de movimentação: ícone da categoria tingido pelo tipo, textos e valor.
+   A cor do tipo fica em --tom (verde no depósito, dourado na retirada). */
+:host {
+  --tom: var(--accent-gold);
+  /* Texto dourado mais escuro, para ter contraste em fundo claro */
+  --tom-texto: color-mix(in srgb, var(--accent-gold) 78%, var(--ink));
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+}
+
+:host(.item--entrada) {
+  --tom: var(--primary-light);
+  --tom-texto: var(--success-ink);
+}
+
+:host(:first-child) {
+  border-top: none;
+  padding-top: 0;
+}
+
+:host(:last-child) {
+  padding-bottom: 0;
+}
+
+.icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tom) 16%, transparent);
+  color: var(--tom-texto);
+  transition: transform var(--dur-base) var(--ease-spring);
+
+  svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+}
+
+:host(:hover) .icone {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.titulo {
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.descricao {
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  &--vazia {
+    font-style: italic;
+    color: var(--ink-faint);
+  }
+}
+
+.lado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 0.1rem;
+}
+
+.valor {
+  font-size: 0.92rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+:host(.item--entrada) .valor {
+  color: var(--tom-texto);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.74rem;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.tipo {
+  font-weight: 700;
+  color: var(--tom-texto);
+}
+
+/* ---------- Excluir: discreto, aparece ao passar o mouse (sempre visível no toque) ---------- */
+.excluir {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: -0.25rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-spring);
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  &:hover {
+    background: var(--danger-bg);
+    color: var(--danger);
+    transform: scale(1.06);
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--danger);
+    outline-offset: 1px;
+  }
+}
+
+:host(:hover) .excluir,
+:host(:focus-within) .excluir {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .excluir {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  :host {
+    gap: 0.7rem;
+  }
+
+  .icone {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .excluir {
+    width: 2rem;
+    margin-left: -0.35rem;
+  }
+}
