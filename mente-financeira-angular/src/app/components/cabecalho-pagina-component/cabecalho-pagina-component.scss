@@ -38,3 +38,10 @@
     }
   }
 }
+
+/* Celular e tablet estreito: as ações descem para uma linha inteira, abaixo do título */
+@media (max-width: 720px) {
+  .cabecalho__acoes {
+    width: 100%;
+  }
+}

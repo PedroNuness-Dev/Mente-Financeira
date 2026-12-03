@@ -46,10 +46,11 @@ export const routes: Routes = [
           import('./components/relatorios-component/relatorios-component').then((m) => m.RelatoriosComponent),
       },
       {
-        path: 'configuracoes',
-        loadComponent: () =>
-          import('./components/configuracoes-component/configuracoes-component').then((m) => m.ConfiguracoesComponent),
+        path: 'conta',
+        loadComponent: () => import('./components/conta-component/conta-component').then((m) => m.ContaComponent),
       },
+      // Endereço antigo da aba (era "Ajustes")
+      { path: 'configuracoes', redirectTo: 'conta', pathMatch: 'full' },
     ],
   },
   { path: '**', redirectTo: 'auth/login' },

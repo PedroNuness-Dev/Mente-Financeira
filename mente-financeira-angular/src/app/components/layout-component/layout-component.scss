@@ -75,7 +75,6 @@
   &__acoes {
     display: flex;
     align-items: center;
-    position: relative; /* âncora do cartão de perfil */
     gap: 0.4rem;
   }
 
@@ -103,58 +102,6 @@
       border-color: rgba(238, 241, 238, 0.3);
       transform: rotate(18deg);
     }
-  }
-
-  &__perfil {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    height: var(--nav-item);
-    padding: 0 0.7rem 0 0.25rem;
-    border: 1px solid var(--nav-borda);
-    border-radius: 999px;
-    background: none;
-    cursor: pointer;
-    transition: background-color var(--dur-fast) var(--ease-out);
-
-    &:hover,
-    &--aberto {
-      background: rgba(238, 241, 238, 0.07);
-    }
-
-    &--aberto .barra__seta {
-      transform: rotate(180deg);
-    }
-
-    &:hover .barra__avatar {
-      transform: scale(1.08) rotate(-6deg);
-    }
-  }
-
-  &__avatar {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    background: var(--accent-gold);
-    color: #12211c;
-    font-size: 0.72rem;
-    font-weight: 800;
-    transition: transform var(--dur-base) var(--ease-spring);
-  }
-
-  &__nome {
-    color: var(--nav-texto-ativo);
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-
-  &__seta {
-    width: 0.9rem;
-    height: 0.9rem;
-    color: var(--nav-texto);
-    transition: transform var(--dur-base) var(--ease-spring);
   }
 }
 
@@ -294,177 +241,6 @@
   }
 }
 
-/* ---------- Cartão de perfil (abre logo abaixo do avatar) ---------- */
-.perfil {
-  position: absolute;
-  top: calc(100% + 0.9rem);
-  right: 0;
-  width: min(20rem, calc(100vw - 2rem));
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 24px 56px -20px rgba(10, 20, 16, 0.55);
-  transform-origin: top right;
-
-  &--entra {
-    animation: perfil-abre var(--dur-slow) var(--ease-spring);
-  }
-
-  &--sai {
-    animation: perfil-fecha var(--dur-fast) var(--ease-in) forwards;
-  }
-
-  /* Faixa verde no topo: o avatar fica "pendurado" nela */
-  &__capa {
-    height: 4.25rem;
-    background:
-      radial-gradient(circle at 85% 20%, rgba(214, 178, 94, 0.35), transparent 45%),
-      linear-gradient(135deg, #1a5a41, #12211c);
-  }
-
-  &__topo {
-    display: flex;
-    align-items: flex-end;
-    gap: 0.85rem;
-    margin-top: -1.9rem;
-    padding: 0 1.25rem;
-  }
-
-  &__avatar {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 3.75rem;
-    height: 3.75rem;
-    border: 4px solid var(--surface);
-    border-radius: 50%;
-    background: var(--accent-gold);
-    color: #12211c;
-    font-size: 1.15rem;
-    font-weight: 800;
-    animation: mf-pop var(--dur-slow) var(--ease-bounce) 80ms backwards;
-  }
-
-  &__identidade {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding-bottom: 0.2rem;
-  }
-
-  &__nome {
-    overflow: hidden;
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  &__email {
-    overflow: hidden;
-    color: var(--ink-soft);
-    font-size: 0.8rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  &__dados {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-    margin: 1.1rem 1.25rem 0;
-  }
-
-  &__dado {
-    padding: 0.65rem 0.75rem;
-    border-radius: var(--radius-sm);
-    background: var(--surface-sunken);
-    animation: mf-rise var(--dur-slow) var(--ease-out) backwards;
-
-    &:nth-child(1) { animation-delay: 90ms; }
-    &:nth-child(2) { animation-delay: 150ms; }
-
-    dt {
-      color: var(--ink-soft);
-      font-size: 0.7rem;
-      font-weight: 600;
-    }
-
-    dd {
-      margin: 0.15rem 0 0;
-      font-size: 0.9rem;
-      font-weight: 700;
-    }
-  }
-
-  &__acoes {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    margin-top: 0.9rem;
-    padding: 0.5rem;
-    border-top: 1px solid var(--border);
-  }
-
-  &__acao {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    width: 100%;
-    padding: 0.65rem 0.75rem;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.88rem;
-    font-weight: 600;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-
-    svg {
-      width: 1.1rem;
-      height: 1.1rem;
-      flex-shrink: 0;
-      color: var(--ink-soft);
-      transition: transform var(--dur-base) var(--ease-spring), color var(--dur-fast) var(--ease-out);
-    }
-
-    &:hover {
-      background: var(--surface-sunken);
-
-      svg {
-        transform: translateX(2px);
-        color: inherit;
-      }
-    }
-
-    &--sair:hover {
-      background: var(--danger-ring);
-      color: var(--danger);
-    }
-  }
-}
-
-@keyframes perfil-abre {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.92);
-  }
-}
-
-@keyframes perfil-fecha {
-  to {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.96);
-  }
-}
-
 /* Enquanto a splash cobre a tela, as entradas ficam pausadas e tocam quando ela sai */
 :host-context(.splash-ativa) {
   .topo,
@@ -512,30 +288,19 @@
 
 /* Telas médias: os links ficam só com ícone (o nome aparece no ativo) */
 @media (max-width: 1080px) {
-  .trilho__link:not(.trilho__link--ativo) .trilho__texto,
-  .barra__nome {
+  .trilho__link:not(.trilho__link--ativo) .trilho__texto {
     display: none;
-  }
-
-  .barra__perfil {
-    padding: 0 0.5rem 0 0.25rem;
   }
 }
 
-/* Celular: a barra de cima fica com marca e ações, e os links viram um dock flutuante embaixo */
+/* Celular: sem cápsula no topo, só a marca e o tema sobre a página (rolam junto com ela);
+   os links viram um dock flutuante embaixo */
 @media (max-width: 640px) {
   .topo {
-    padding-top: 0.75rem;
-    animation-name: mf-fade-in; /* sem transform: não desloca o dock fixo durante a entrada */
-  }
-
-  /* A cápsula ocupa a largura toda: marca à esquerda, ações à direita */
-  .topo {
+    position: relative;
     justify-content: stretch;
-  }
-
-  .barra__acoes {
-    margin-left: auto;
+    padding-top: 0.9rem;
+    animation-name: mf-fade-in; /* sem transform: não desloca o dock fixo durante a entrada */
   }
 
   .barra__divisor {
@@ -543,11 +308,32 @@
   }
 
   .barra {
-    --nav-altura: 3.4rem;
+    --nav-altura: 2.75rem;
     flex: 1;
+    justify-content: space-between;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
     /* backdrop-filter criaria um bloco de contenção e prenderia o dock (fixed) dentro da barra */
     backdrop-filter: none;
-    background: #12211c;
+  }
+
+  .topo--compacto .barra {
+    --nav-altura: 2.75rem;
+    box-shadow: none;
+  }
+
+  /* Fora da cápsula escura, o botão de tema usa as cores da página */
+  .barra__tema {
+    border-color: var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    box-shadow: var(--shadow-card);
+
+    &:hover {
+      border-color: var(--border-strong);
+    }
   }
 
   .trilho {

@@ -6,7 +6,7 @@
   </div>
 
   @if (temCarteira()) {
-    <div #acoes class="cabecalho__acoes" role="group" aria-label="Movimentar a carteira">
+    <div #acoes class="cabecalho__acoes mf-par" role="group" aria-label="Movimentar a carteira">
       <button type="button" class="mf-acao mf-acao--depositar" (click)="abrirMovimentacao('ENTRADA')">
         <span class="mf-acao__icone">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -382,23 +382,27 @@
 <!-- Celular: quando os botões do topo saem da tela, uma barra com as duas ações sobe acima do dock -->
 @if (temCarteira() && estado() === 'pronto') {
   <div
-    class="acoes-flutuantes"
+    class="acoes-flutuantes mf-par mf-par--flutuante"
     [class.acoes-flutuantes--visivel]="!acoesVisiveis()"
     [inert]="acoesVisiveis()"
     role="group"
     aria-label="Movimentar a carteira"
   >
-    <button type="button" class="acoes-flutuantes__botao acoes-flutuantes__botao--depositar" (click)="abrirMovimentacao('ENTRADA')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M17 7 7 17M17 17H7V7" />
-      </svg>
-      Depositar
+    <button type="button" class="mf-acao mf-acao--depositar" (click)="abrirMovimentacao('ENTRADA')">
+      <span class="mf-acao__icone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 7 7 17M17 17H7V7" />
+        </svg>
+      </span>
+      <span class="mf-acao__textos"><strong>Depositar</strong></span>
     </button>
-    <button type="button" class="acoes-flutuantes__botao acoes-flutuantes__botao--retirar" (click)="abrirMovimentacao('RETIRADA')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M7 17 17 7M7 7h10v10" />
-      </svg>
-      Retirar
+    <button type="button" class="mf-acao mf-acao--retirar" (click)="abrirMovimentacao('RETIRADA')">
+      <span class="mf-acao__icone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7M7 7h10v10" />
+        </svg>
+      </span>
+      <span class="mf-acao__textos"><strong>Retirar</strong></span>
     </button>
   </div>
 }

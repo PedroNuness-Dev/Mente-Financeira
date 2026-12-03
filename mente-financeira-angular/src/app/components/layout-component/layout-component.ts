@@ -5,6 +5,7 @@ import {
   ElementRef,
   HostListener,
   OnInit,
+  computed,
   inject,
   signal,
   viewChild,
@@ -13,10 +14,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { UsuarioService } from '../../services/usuario/usuario-service';
-import { AuthService } from '../../services/auth/auth-service';
 import { ThemeService } from '../../services/theme/theme-service';
 import { SplashService } from '../../services/splash/splash-service';
-import { formatarDataBr, lerDataHora } from '../../utils/formatar-data';
 import { LogoComponent } from '../logo-component/logo-component';
 
 /** Itens da navbar: o ícone é uma lista de "d" de <path> (traço 24x24). */
@@ -24,11 +23,14 @@ export const ITENS_NAV = [
   { rota: '/home', nome: 'Visão geral', icone: ['M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M3 10h18', 'M7 14h3'] },
   { rota: '/movimentacoes', nome: 'Movimentações', icone: ['M4 7h13M17 7l-3-3M17 7l-3 3', 'M20 17H7M7 17l3-3M7 17l3 3'] },
   { rota: '/categorias', nome: 'Categorias', icone: ['M12 3a9 9 0 1 0 9 9', 'M12 3v9l6.5 3.5', 'M15 3.5A9 9 0 0 1 20.5 9H15z'] },
-  { rota: '/configuracoes', nome: 'Ajustes', icone: ['M4 6h10M18 6h2', 'M16 4v4', 'M4 12h4M12 12h8', 'M10 10v4', 'M4 18h12M20 18h0', 'M18 16v4'] },
+  { rota: '/conta', nome: 'Conta', icone: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4.5 20a7.5 7.5 0 0 1 15 0'] },
 ] as const;
 
 /** Distância de rolagem a partir da qual a navbar fica compacta. */
 const LIMITE_COMPACTO_PX = 24;
+
+/** Mesmo breakpoint do SCSS: abaixo dele não há cápsula, só a marca e o tema no topo. */
+const CONSULTA_CELULAR = '(max-width: 640px)';
 
 @Component({
   selector: 'app-layout-component',
@@ -38,16 +40,17 @@ const LIMITE_COMPACTO_PX = 24;
 })
 export class LayoutComponent implements OnInit {
   private usuarioService = inject(UsuarioService);
-  private authService = inject(AuthService);
   private router = inject(Router);
   private themeService = inject(ThemeService);
   private splash = inject(SplashService);
 
-  usuario = this.usuarioService.usuario;
   carregando = signal(true);
   erro = signal(false);
-  mostrarPerfil = signal(false);
   tema = this.themeService.tema;
+
+  /** No celular a marca fica direto sobre a página (sem a cápsula escura): segue o tema. */
+  private readonly celular = signal(false);
+  readonly fundoMarca = computed(() => (this.celular() ? 'tema' : 'escuro'));
 
   readonly itens = ITENS_NAV;
   /** Posição e largura da pílula que marca o link ativo (ou o que está sob o mouse). */
@@ -65,25 +68,13 @@ export class LayoutComponent implements OnInit {
         this.medirNoProximoQuadro();
         this.confirmarSelecao();
       });
-    afterNextRender(() => this.medirNoProximoQuadro());
-  }
-
-  alternarPerfil(evento: MouseEvent): void {
-    evento.stopPropagation();
-    this.mostrarPerfil.update((aberto) => !aberto);
-  }
-
-  /** Clique fora do cartão de perfil fecha o cartão. */
-  @HostListener('document:click', ['$event'])
-  aoClicarNoDocumento(evento: MouseEvent): void {
-    if (!this.mostrarPerfil()) return;
-    const alvo = evento.target as HTMLElement | null;
-    if (!alvo?.closest('.perfil')) this.mostrarPerfil.set(false);
-  }
-
-  @HostListener('document:keydown.escape')
-  aoApertarEsc(): void {
-    this.mostrarPerfil.set(false);
+    afterNextRender(() => {
+      this.medirNoProximoQuadro();
+      if (typeof matchMedia !== 'function') return;
+      const consulta = matchMedia(CONSULTA_CELULAR);
+      this.celular.set(consulta.matches);
+      consulta.addEventListener?.('change', (e) => this.celular.set(e.matches));
+    });
   }
 
   @HostListener('window:resize')
@@ -150,42 +141,9 @@ export class LayoutComponent implements OnInit {
     });
   }
 
-  sair(): void {
-    this.authService.logout();
-    // replaceUrl: o "voltar" do navegador não retorna para uma tela do app já deslogado
-    this.router.navigate(['/auth/login'], { replaceUrl: true });
-  }
-
   alternarTema(evento: MouseEvent): void {
     const botao = evento.currentTarget as HTMLElement;
     const { left, top, width, height } = botao.getBoundingClientRect();
     this.themeService.alternar({ x: left + width / 2, y: top + height / 2 });
-  }
-
-  get iniciais(): string {
-    const nome = this.usuario()?.name ?? '';
-    return nome
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((parte) => parte[0]?.toUpperCase())
-      .join('');
-  }
-
-  /** "3 dias", "2 meses", "1 ano"... a partir da data de cadastro. */
-  get tempoComoMembro(): string {
-    const criacao = lerDataHora(this.usuario()?.creationDate);
-    if (!criacao) return '—';
-    const dias = Math.max(0, Math.floor((Date.now() - criacao.getTime()) / 86_400_000));
-    if (dias < 1) return 'hoje';
-    if (dias < 30) return dias === 1 ? '1 dia' : `${dias} dias`;
-    const meses = Math.floor(dias / 30);
-    if (meses < 12) return meses === 1 ? '1 mês' : `${meses} meses`;
-    const anos = Math.floor(meses / 12);
-    return anos === 1 ? '1 ano' : `${anos} anos`;
-  }
-
-  get dataFormatada(): string {
-    return formatarDataBr(this.usuario()?.creationDate);
   }
 }

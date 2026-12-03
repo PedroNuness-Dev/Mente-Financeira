@@ -1,0 +1,86 @@
+<app-cabecalho-pagina
+  rotulo="Sua conta"
+  titulo="Conta"
+  descricao="Seus dados, a aparência do app e a saída da conta."
+/>
+
+<div class="grade">
+  @if (usuario(); as u) {
+    <section class="perfil" aria-label="Seu perfil">
+      <div class="perfil__capa" aria-hidden="true"></div>
+
+      <div class="perfil__topo">
+        <span class="perfil__avatar" aria-hidden="true">{{ iniciais() }}</span>
+        <div class="perfil__identidade">
+          <h2 class="perfil__nome">{{ u.name }}</h2>
+          <span class="perfil__email">{{ u.email }}</span>
+        </div>
+      </div>
+
+      <dl class="perfil__dados">
+        <div class="perfil__dado">
+          <dt>Membro desde</dt>
+          <dd>{{ membroDesde() }}</dd>
+        </div>
+        <div class="perfil__dado">
+          <dt>Com a gente há</dt>
+          <dd>{{ tempoComoMembro() }}</dd>
+        </div>
+      </dl>
+    </section>
+  }
+
+  <div class="coluna">
+    <section class="mf-card" aria-labelledby="titulo-aparencia">
+      <div class="mf-card__cabecalho">
+        <h2 id="titulo-aparencia" class="mf-card__titulo">Aparência</h2>
+        <span class="mf-card__apoio">Vale para este aparelho</span>
+      </div>
+
+      <div class="temas" role="radiogroup" aria-labelledby="titulo-aparencia">
+        @for (opcao of opcoesTema; track opcao.valor) {
+          <button
+            type="button"
+            role="radio"
+            class="tema tema--{{ opcao.valor }}"
+            [class.tema--ativo]="tema() === opcao.valor"
+            [attr.aria-checked]="tema() === opcao.valor"
+            (click)="escolherTema(opcao.valor, $event)"
+          >
+            <!-- Miniatura do app naquele tema: navbar, um número e duas barras -->
+            <span class="tema__mini" aria-hidden="true">
+              <span class="tema__nav"></span>
+              <span class="tema__cartao">
+                <span class="tema__linha tema__linha--curta"></span>
+                <span class="tema__linha tema__linha--valor"></span>
+              </span>
+              <span class="tema__barras">
+                <span class="tema__barra tema__barra--entrada"></span>
+                <span class="tema__barra tema__barra--saida"></span>
+              </span>
+            </span>
+            <span class="tema__rodape">
+              <span class="tema__marca" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+              </span>
+              {{ opcao.nome }}
+            </span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="mf-card sessao" aria-labelledby="titulo-sessao">
+      <div class="sessao__textos">
+        <h2 id="titulo-sessao" class="mf-card__titulo">Sair da conta</h2>
+        <p class="mf-card__apoio">Você volta para a tela de entrada. Seus dados continuam salvos.</p>
+      </div>
+      <button type="button" class="sair" (click)="sair()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+        </svg>
+        Sair
+      </button>
+    </section>
+  </div>
+</div>

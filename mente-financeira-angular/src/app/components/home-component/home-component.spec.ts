@@ -333,7 +333,7 @@ describe('HomeComponent', () => {
     expect(barra().classList).toContain('acoes-flutuantes--visivel');
     expect(barra().inert).toBe(false);
 
-    barra().querySelector<HTMLButtonElement>('.acoes-flutuantes__botao--retirar')!.click();
+    barra().querySelector<HTMLButtonElement>('.mf-acao--retirar')!.click();
     expect(component.tipoMovimentacao()).toBe('RETIRADA');
   });
 });

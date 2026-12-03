@@ -1,9 +1,9 @@
 <div class="shell">
   <header class="topo" [class.topo--compacto]="rolou()">
     <nav class="barra" aria-label="Navegação principal">
-      <!-- Marca: a cápsula é escura nos dois temas, por isso o símbolo usa sempre as cores da versão escura -->
+      <!-- Marca: a cápsula é escura nos dois temas, então o símbolo usa as cores da versão escura (no celular não há cápsula e ele segue o tema) -->
       <a class="barra__marca" routerLink="/home" aria-label="Mente Financeira, ir para a visão geral">
-        <app-logo variante="simbolo" fundo="escuro" [tamanho]="26" />
+        <app-logo variante="simbolo" [fundo]="fundoMarca()" [tamanho]="26" />
       </a>
 
       <span class="barra__divisor barra__divisor--marca" aria-hidden="true"></span>
@@ -48,63 +48,6 @@
             </svg>
           }
         </button>
-
-        @if (usuario(); as u) {
-          <button
-            class="barra__perfil"
-            [class.barra__perfil--aberto]="mostrarPerfil()"
-            (click)="alternarPerfil($event)"
-            [attr.aria-expanded]="mostrarPerfil()"
-            aria-haspopup="dialog"
-            [attr.aria-label]="'Perfil de ' + u.name"
-          >
-            <span class="barra__avatar">{{ iniciais }}</span>
-            <span class="barra__nome">{{ u.name.split(' ')[0] }}</span>
-            <svg class="barra__seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-
-          @if (mostrarPerfil()) {
-            <div class="perfil" role="dialog" aria-label="Seu perfil" animate.enter="perfil--entra" animate.leave="perfil--sai">
-              <div class="perfil__capa" aria-hidden="true"></div>
-
-              <div class="perfil__topo">
-                <span class="perfil__avatar">{{ iniciais }}</span>
-                <div class="perfil__identidade">
-                  <strong class="perfil__nome">{{ u.name }}</strong>
-                  <span class="perfil__email">{{ u.email }}</span>
-                </div>
-              </div>
-
-              <dl class="perfil__dados">
-                <div class="perfil__dado">
-                  <dt>Membro desde</dt>
-                  <dd>{{ dataFormatada }}</dd>
-                </div>
-                <div class="perfil__dado">
-                  <dt>Com a gente há</dt>
-                  <dd>{{ tempoComoMembro }}</dd>
-                </div>
-              </dl>
-
-              <div class="perfil__acoes">
-                <a class="perfil__acao" routerLink="/configuracoes" (click)="mostrarPerfil.set(false)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                    <path d="M4 6h10M18 6h2M16 4v4M4 12h4M12 12h8M10 10v4M4 18h12M18 16v4" />
-                  </svg>
-                  Ajustes da conta
-                </a>
-                <button class="perfil__acao perfil__acao--sair" (click)="sair()">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-                  </svg>
-                  Sair da conta
-                </button>
-              </div>
-            </div>
-          }
-        }
       </div>
     </nav>
   </header>

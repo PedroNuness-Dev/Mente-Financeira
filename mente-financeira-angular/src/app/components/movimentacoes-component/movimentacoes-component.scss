@@ -4,11 +4,6 @@
   gap: 2rem;
 }
 
-.acoes {
-  display: flex;
-  gap: 0.6rem;
-}
-
 .tela {
   display: flex;
   flex-direction: column;
@@ -524,23 +519,6 @@
   :host {
     gap: 1.5rem;
     padding-bottom: 1rem;
-  }
-
-  .acoes .mf-acao {
-    justify-content: center;
-    min-height: 3.25rem;
-    padding: 0.35rem 1.1rem 0.35rem 0.35rem;
-    border-radius: 999px;
-
-    .mf-acao__icone {
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: 50%;
-    }
-
-    .mf-acao__textos span {
-      display: none;
-    }
   }
 
   .aviso-regiao {
