@@ -24,7 +24,6 @@ export const ITENS_NAV = [
   { rota: '/home', nome: 'Visão geral', icone: ['M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M3 10h18', 'M7 14h3'] },
   { rota: '/movimentacoes', nome: 'Movimentações', icone: ['M4 7h13M17 7l-3-3M17 7l-3 3', 'M20 17H7M7 17l3-3M7 17l3 3'] },
   { rota: '/categorias', nome: 'Categorias', icone: ['M12 3a9 9 0 1 0 9 9', 'M12 3v9l6.5 3.5', 'M15 3.5A9 9 0 0 1 20.5 9H15z'] },
-  { rota: '/relatorios', nome: 'Relatórios', icone: ['M4 20V10', 'M12 20V4', 'M20 20v-7'] },
   { rota: '/configuracoes', nome: 'Ajustes', icone: ['M4 6h10M18 6h2', 'M16 4v4', 'M4 12h4M12 12h8', 'M10 10v4', 'M4 18h12M20 18h0', 'M18 16v4'] },
 ] as const;
 

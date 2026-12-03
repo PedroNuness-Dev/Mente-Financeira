@@ -39,6 +39,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./components/categorias-component/categorias-component').then((m) => m.CategoriasComponent),
       },
+      // Relatórios ficam fora da navbar no MVP (a rota continua para quando a aba voltar)
       {
         path: 'relatorios',
         loadComponent: () =>
