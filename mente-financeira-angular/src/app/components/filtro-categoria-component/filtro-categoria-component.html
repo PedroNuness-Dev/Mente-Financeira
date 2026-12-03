@@ -1,0 +1,113 @@
+<button
+  #gatilho
+  type="button"
+  class="gatilho"
+  [class.gatilho--ativo]="selecionada()"
+  [class.gatilho--aberto]="aberto()"
+  [attr.aria-expanded]="aberto()"
+  aria-haspopup="dialog"
+  aria-controls="painel-categorias"
+  (click)="alternar()"
+>
+  <span class="gatilho__icone" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      @if (iconeSelecionada(); as icone) {
+        @for (d of icone; track $index) {
+          <path [attr.d]="d" />
+        }
+      } @else {
+        <rect x="4" y="4" width="6" height="6" rx="1.5" />
+        <rect x="14" y="4" width="6" height="6" rx="1.5" />
+        <rect x="4" y="14" width="6" height="6" rx="1.5" />
+        <rect x="14" y="14" width="6" height="6" rx="1.5" />
+      }
+    </svg>
+  </span>
+  <span class="gatilho__textos">
+    <span class="gatilho__rotulo">Categoria</span>
+    <span class="gatilho__valor">{{ selecionada()?.name ?? 'Todas' }}</span>
+  </span>
+  <svg class="gatilho__seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+</button>
+
+@if (aberto()) {
+  <div class="fundo" aria-hidden="true" (click)="fechar()" animate.enter="fundo--entra" animate.leave="fundo--sai"></div>
+
+  <div id="painel-categorias" class="painel" role="dialog" aria-label="Filtrar por categoria" animate.enter="painel--entra" animate.leave="painel--sai">
+    <span class="painel__alca" aria-hidden="true"></span>
+
+    <div class="painel__topo">
+      <div class="mf-busca">
+        <svg class="mf-busca__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          #campoBusca
+          class="mf-campo mf-busca__campo"
+          type="search"
+          placeholder="Buscar categoria"
+          aria-label="Buscar categoria pelo nome"
+          autocomplete="off"
+          [value]="busca()"
+          (input)="aoBuscar($event)"
+        />
+      </div>
+    </div>
+
+    <div class="painel__corpo">
+      @if (!busca()) {
+        <button type="button" class="todas" [class.todas--ativa]="!selecionada()" [attr.aria-pressed]="!selecionada()" (click)="selecionar(null)">
+          <span class="todas__icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="6" height="6" rx="1.5" />
+              <rect x="14" y="4" width="6" height="6" rx="1.5" />
+              <rect x="4" y="14" width="6" height="6" rx="1.5" />
+              <rect x="14" y="14" width="6" height="6" rx="1.5" />
+            </svg>
+          </span>
+          Todas as categorias
+          @if (!selecionada()) {
+            <svg class="todas__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+          }
+        </button>
+      }
+
+      @for (grupo of grupos(); track grupo.chave) {
+        <section class="grupo grupo--{{ grupo.chave }}" [attr.aria-label]="grupo.rotulo">
+          <h3 class="grupo__titulo">{{ grupo.rotulo }}</h3>
+          <div class="grupo__grade">
+            @for (item of grupo.itens; track item.categoria.movementCategoryId; let i = $index) {
+              <button
+                type="button"
+                class="opcao"
+                [class.opcao--ativa]="item.categoria.movementCategoryId === selecionada()?.movementCategoryId"
+                [attr.aria-pressed]="item.categoria.movementCategoryId === selecionada()?.movementCategoryId"
+                [style.--i]="i"
+                (click)="selecionar(item.categoria)"
+              >
+                <span class="opcao__icone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    @for (d of item.icone; track $index) {
+                      <path [attr.d]="d" />
+                    }
+                  </svg>
+                </span>
+                <span class="opcao__nome">{{ item.categoria.name }}</span>
+              </button>
+            }
+          </div>
+        </section>
+      } @empty {
+        <p class="vazio">
+          @if (busca()) {
+            Nenhuma categoria com “{{ busca() }}”.
+          } @else {
+            Não foi possível carregar as categorias.
+          }
+        </p>
+      }
+    </div>
+  </div>
+}

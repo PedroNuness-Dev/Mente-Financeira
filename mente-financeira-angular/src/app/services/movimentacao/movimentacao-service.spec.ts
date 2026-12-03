@@ -69,4 +69,47 @@ describe('MovimentacaoService', () => {
     expect(req.request.params.get('sort')).toBe('movedAmount,desc');
     req.flush({ content: [], page: { size: 50, number: 0, totalElements: 0, totalPages: 0 } });
   });
+
+  describe('buscarHistorico', () => {
+    const base = { inicio: new Date(2026, 11, 1), fim: new Date(2026, 11, 31), pagina: 2, tamanho: 20 };
+
+    it('manda o período, a página e a ordenação por data, sem filtros quando não há', () => {
+      service.buscarHistorico(base).subscribe();
+
+      const req = httpMock.expectOne((r) => r.url === API);
+      expect(req.request.params.get('initialDate')).toBe('2026-12-01');
+      expect(req.request.params.get('finalDate')).toBe('2026-12-31');
+      expect(req.request.params.get('page')).toBe('2');
+      expect(req.request.params.get('size')).toBe('20');
+      expect(req.request.params.get('sort')).toBe('executionDate,desc');
+      expect(req.request.params.has('movementType')).toBe(false);
+      expect(req.request.params.has('movementCategory')).toBe(false);
+      req.flush({ content: [] });
+    });
+
+    it('filtra por tipo', () => {
+      service.buscarHistorico({ ...base, tipo: 'RETIRADA' }).subscribe();
+
+      const req = httpMock.expectOne((r) => r.url === API);
+      expect(req.request.params.get('movementType')).toBe('RETIRADA');
+      req.flush({ content: [] });
+    });
+
+    it('com categoria, manda só a categoria (o backend aceita um filtro por vez)', () => {
+      service.buscarHistorico({ ...base, tipo: 'ENTRADA', categoriaId: 9 }).subscribe();
+
+      const req = httpMock.expectOne((r) => r.url === API);
+      expect(req.request.params.get('movementCategory')).toBe('9');
+      expect(req.request.params.has('movementType')).toBe(false);
+      req.flush({ content: [] });
+    });
+  });
+
+  it('exclui a movimentação pelo endpoint que desfaz o efeito no saldo', () => {
+    service.excluir(42).subscribe();
+
+    const req = httpMock.expectOne('http://localhost:8080/api/user/wallet/rollback/movement/42');
+    expect(req.request.method).toBe('PUT');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
 });

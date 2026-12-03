@@ -1,0 +1,281 @@
+/* Diálogo de confirmação: mesmo comportamento do diálogo de depósito/retirada
+   (entra com mola, fundo desfocado, vira folha que sobe da base no celular). */
+.dialogo {
+  width: min(460px, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--ink);
+  overflow: visible;
+  animation: entra var(--dur-slower) var(--ease-spring);
+
+  &::backdrop {
+    background: rgba(10, 20, 16, 0.6);
+    backdrop-filter: blur(6px);
+    animation: mf-fade-in var(--dur-slow) var(--ease-out);
+  }
+
+  &--fechando,
+  &--fechando::backdrop {
+    animation: mf-fade-out 200ms var(--ease-in) forwards;
+  }
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+.caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow-y: auto;
+}
+
+.alca {
+  display: none;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  &__titulo {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  &__subtitulo {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+  }
+}
+
+.selo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--danger);
+  animation: balanca 620ms var(--ease-out) 160ms backwards;
+
+  svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+}
+
+/* A lixeira chega com uma balançadinha */
+@keyframes balanca {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(0);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.05) rotate(-10deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+/* A movimentação que vai sumir, na mesma linha das listas */
+.alvo {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  list-style: none;
+}
+
+/* ---------- Efeito no saldo: dourado quando sai, verde quando volta ---------- */
+.efeito {
+  --tom: var(--accent-gold);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px dashed color-mix(in srgb, var(--tom) 55%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tom) 8%, transparent);
+
+  &--volta {
+    --tom: var(--primary-light);
+  }
+
+  &__texto {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+
+    strong {
+      color: var(--ink);
+    }
+  }
+
+  &__alerta {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--danger);
+  }
+}
+
+.saldo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+
+  &__lado {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+
+    span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-faint);
+    }
+
+    strong {
+      font-size: 1rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    &--depois {
+      align-items: flex-end;
+      text-align: right;
+
+      strong {
+        color: color-mix(in srgb, var(--tom) 70%, var(--ink));
+        animation: mf-pop var(--dur-slow) var(--ease-spring) 280ms backwards;
+      }
+    }
+
+    &--negativo strong {
+      color: var(--danger);
+    }
+  }
+
+  &__seta {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tom) 18%, transparent);
+    color: color-mix(in srgb, var(--tom) 70%, var(--ink));
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+      animation: anda 1.6s var(--ease-in-out) 500ms infinite;
+    }
+  }
+}
+
+@keyframes anda {
+  0%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(3px);
+  }
+}
+
+.erro {
+  margin: 0;
+}
+
+/* ---------- Rodapé ---------- */
+.rodape {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.perigo {
+  color: #fff;
+  background: var(--danger);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 86%, #000);
+  }
+
+  &:focus-visible {
+    outline-color: var(--danger);
+  }
+}
+
+/* ---------- Celular: folha que sobe da base ---------- */
+@media (max-width: 560px) {
+  .dialogo {
+    width: 100vw;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation: sobe var(--dur-slower) var(--ease-out);
+
+    &--fechando {
+      animation: desce 200ms var(--ease-in) forwards;
+    }
+  }
+
+  .caixa {
+    max-height: 92dvh;
+    padding: 0.5rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
+    border-bottom: none;
+  }
+
+  .alca {
+    display: block;
+    align-self: center;
+    width: 2.5rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  /* Empilhados: a exclusão fica embaixo, ao alcance do polegar */
+  .rodape {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@keyframes sobe {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes desce {
+  to {
+    transform: translateY(100%);
+  }
+}

@@ -1,0 +1,78 @@
+<dialog
+  #dialogo
+  class="dialogo"
+  [class.dialogo--fechando]="fechando()"
+  aria-labelledby="excluir-titulo"
+  aria-describedby="excluir-efeito"
+  (cancel)="aoCancelar($event)"
+  (click)="aoClicarFundo($event)"
+>
+  <div class="caixa">
+    <span class="alca" aria-hidden="true"></span>
+
+    <header class="cabecalho">
+      <span class="selo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16" />
+          <path d="M10 11v6M14 11v6" />
+          <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+          <path d="M9 7V4h6v3" />
+        </svg>
+      </span>
+      <div>
+        <h2 id="excluir-titulo" class="cabecalho__titulo">Excluir {{ entrada() ? 'este depósito' : 'esta retirada' }}?</h2>
+        <p class="cabecalho__subtitulo">Essa ação não pode ser desfeita.</p>
+      </div>
+    </header>
+
+    <ul class="alvo">
+      <li app-item-movimentacao [movimentacao]="movimentacao()"></li>
+    </ul>
+
+    <!-- O que acontece com o saldo -->
+    <section id="excluir-efeito" class="efeito" [class.efeito--volta]="!efeito().sai">
+      <p class="efeito__texto">
+        @if (efeito().sai) {
+          Como foi um <strong>depósito</strong>, os <strong>{{ valor() }}</strong> serão <strong>retirados</strong> do seu saldo.
+        } @else {
+          Como foi uma <strong>retirada</strong>, os <strong>{{ valor() }}</strong> serão <strong>estornados</strong>: o valor volta para o seu saldo.
+        }
+      </p>
+
+      @if (efeito().saldoDepois !== null) {
+        <div class="saldo" aria-label="Saldo antes e depois">
+          <div class="saldo__lado">
+            <span>Saldo agora</span>
+            <strong>{{ formatarMoeda(saldoAtual()!) }}</strong>
+          </div>
+          <span class="saldo__seta" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </span>
+          <div class="saldo__lado saldo__lado--depois" [class.saldo__lado--negativo]="saldoNegativo()">
+            <span>Depois de excluir</span>
+            <strong>{{ formatarMoeda(efeito().saldoDepois!) }}</strong>
+          </div>
+        </div>
+        @if (saldoNegativo()) {
+          <p class="efeito__alerta">Seu saldo vai ficar negativo.</p>
+        }
+      }
+    </section>
+
+    @if (erro(); as mensagem) {
+      <p class="mf-alert mf-alert--erro erro" role="alert">{{ mensagem }}</p>
+    }
+
+    <footer class="rodape">
+      <button #botaoCancelar type="button" class="mf-btn mf-btn--contorno" (click)="fechar()" [disabled]="enviando()">Cancelar</button>
+      <button type="button" class="mf-btn perigo" (click)="confirmar()" [disabled]="enviando()">
+        @if (enviando()) {
+          <span class="mf-spinner" aria-hidden="true"></span>
+          Excluindo...
+        } @else {
+          {{ entrada() ? 'Excluir depósito' : 'Excluir e estornar' }}
+        }
+      </button>
+    </footer>
+  </div>
+</dialog>

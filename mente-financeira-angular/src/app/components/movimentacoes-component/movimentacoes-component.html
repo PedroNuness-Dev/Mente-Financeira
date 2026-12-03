@@ -1,8 +1,35 @@
 <app-cabecalho-pagina
   rotulo="Seu histórico"
   titulo="Movimentações"
-  descricao="Todas as entradas e retiradas da sua carteira, mês a mês."
-/>
+  descricao="Todos os depósitos e retiradas da sua carteira, mês a mês."
+>
+  @if (temCarteira() === true) {
+    <div class="acoes" role="group" aria-label="Movimentar a carteira">
+      <button type="button" class="mf-acao mf-acao--depositar" (click)="abrirNovaMovimentacao('ENTRADA')">
+        <span class="mf-acao__icone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 7 7 17M17 17H7V7" />
+          </svg>
+        </span>
+        <span class="mf-acao__textos">
+          <strong>Depositar</strong>
+          <span>Registrar uma entrada</span>
+        </span>
+      </button>
+      <button type="button" class="mf-acao mf-acao--retirar" (click)="abrirNovaMovimentacao('RETIRADA')">
+        <span class="mf-acao__icone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M7 7h10v10" />
+          </svg>
+        </span>
+        <span class="mf-acao__textos">
+          <strong>Retirar</strong>
+          <span>Registrar uma saída</span>
+        </span>
+      </button>
+    </div>
+  }
+</app-cabecalho-pagina>
 
 <app-requer-carteira
   area="Movimentações"
@@ -10,12 +37,209 @@
   previa="lista"
 >
   <ng-template>
-    <div class="mf-vazio em-breve">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z" />
-        </svg>
-      <strong>Esta aba está em construção</strong>
-      <span>Em breve, o histórico completo com filtro por mês e o resumo do período.</span>
+    <div class="tela">
+      <!-- Mês exibido e resumo dele -->
+      <section class="mf-card periodo" aria-label="Resumo do mês">
+        <div class="mes">
+          <button type="button" class="mes__seta" (click)="mudarMes(-1)" [disabled]="!podeVoltar()" aria-label="Mês anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+          </button>
+          <div class="mes__textos">
+            @for (m of [nomeMes()]; track m) {
+              <h2 class="mes__nome" aria-live="polite" animate.enter="mes__nome--entra">{{ m }}</h2>
+            }
+            @if (!ehMesAtual()) {
+              <button type="button" class="mes__voltar" (click)="irParaMesAtual()">Voltar para este mês</button>
+            } @else {
+              <span class="mes__apoio">Mês atual</span>
+            }
+          </div>
+          <button type="button" class="mes__seta" (click)="mudarMes(1)" [disabled]="!podeAvancar()" aria-label="Próximo mês">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+        </div>
+
+        @if (falhouResumo()) {
+          <p class="periodo__falha">Não foi possível carregar os totais deste mês.</p>
+        } @else {
+          <dl class="totais">
+            <div class="total total--entrada">
+              <dt>Depósitos</dt>
+              <dd [appContagemMoeda]="entradas()"></dd>
+            </div>
+            <div class="total total--saida">
+              <dt>Retiradas</dt>
+              <dd [appContagemMoeda]="saidas()"></dd>
+            </div>
+            <div class="total" [class.total--negativo]="resultado() < 0">
+              <dt>Resultado</dt>
+              <dd [appContagemMoeda]="resultado()"></dd>
+            </div>
+          </dl>
+        }
+      </section>
+
+      <!-- Filtros: um tipo OU uma categoria (a categoria já diz o tipo) -->
+      <div class="filtros" role="group" aria-label="Filtrar movimentações">
+        <div class="segmento" role="group" aria-label="Tipo" [style.--i]="indiceTipo()" [attr.data-i]="indiceTipo()">
+          <span class="segmento__pilula" aria-hidden="true"></span>
+          @for (opcao of opcoesTipo; track opcao.rotulo) {
+            <button
+              type="button"
+              class="segmento__opcao"
+              [class.segmento__opcao--ativa]="tipoExibido() === opcao.valor"
+              [attr.aria-pressed]="tipoExibido() === opcao.valor"
+              (click)="escolherTipo(opcao.valor)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @for (d of opcao.icone; track $index) {
+                  <path [attr.d]="d" />
+                }
+              </svg>
+              {{ opcao.rotulo }}
+            </button>
+          }
+        </div>
+
+        <span class="filtros__divisor" aria-hidden="true"></span>
+
+        <app-filtro-categoria
+          class="filtros__categoria"
+          [categorias]="categorias()"
+          [selecionada]="categoriaEscolhida()"
+          [tipo]="tipo()"
+          (escolher)="escolherCategoria($event)"
+        />
+
+        @if (filtroAtivo()) {
+          <button type="button" class="limpar" (click)="limparFiltros()" aria-label="Limpar filtro" title="Limpar filtro" animate.enter="mf-enter-pop" animate.leave="mf-leave-fade">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            <span class="limpar__texto">Limpar</span>
+          </button>
+        }
+      </div>
+
+      <!-- Histórico -->
+      @switch (estado()) {
+        @case ('carregando') {
+          <div class="mf-card lista" aria-busy="true" aria-label="Carregando movimentações">
+            @for (i of [1, 2, 3, 4, 5]; track i) {
+              <div class="esqueleto">
+                <span class="mf-esqueleto esqueleto__icone"></span>
+                <span class="esqueleto__textos">
+                  <span class="mf-esqueleto esqueleto__linha"></span>
+                  <span class="mf-esqueleto esqueleto__linha esqueleto__linha--curta"></span>
+                </span>
+              </div>
+            }
+          </div>
+        }
+
+        @case ('erro') {
+          <div class="mf-vazio vazio" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 9v4M12 17h.01" />
+              <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+            </svg>
+            <strong>Não foi possível carregar o histórico</strong>
+            <span>Verifique sua conexão e tente novamente.</span>
+            <button type="button" class="mf-btn mf-btn--contorno vazio__acao" (click)="tentarDeNovo()">Tentar novamente</button>
+          </div>
+        }
+
+        @case ('pronto') {
+          <div class="historico" [class.historico--atualizando]="atualizando()" [attr.aria-busy]="atualizando()">
+            @if (itens().length) {
+              <p class="historico__contagem" aria-live="polite">{{ resumoContagem() }} em {{ nomeMes().toLowerCase() }}</p>
+
+              @for (grupo of grupos(); track grupo.chave) {
+                <section class="dia" [attr.aria-labelledby]="'dia-' + grupo.chave">
+                  <h3 class="dia__titulo" [id]="'dia-' + grupo.chave">{{ grupo.rotulo }}</h3>
+                  <ul class="mf-card lista">
+                    @for (mov of grupo.itens; track mov.movementId) {
+                      <li
+                        app-item-movimentacao
+                        [movimentacao]="mov"
+                        quando="hora"
+                        [removivel]="true"
+                        (excluir)="pedirExclusao($event)"
+                        animate.enter="item-entra"
+                        animate.leave="item-sai"
+                      ></li>
+                    }
+                  </ul>
+                </section>
+              }
+
+              @if (temMais()) {
+                <button type="button" class="mf-btn mf-btn--contorno mais" (click)="carregarMais()" [disabled]="carregandoMais()">
+                  @if (carregandoMais()) {
+                    <span class="mf-spinner" aria-hidden="true"></span>
+                    Carregando...
+                  } @else {
+                    Carregar mais
+                    <small>{{ itens().length }} de {{ total() }}</small>
+                  }
+                </button>
+              }
+            } @else if (filtroAtivo()) {
+              <div class="mf-vazio vazio">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" />
+                </svg>
+                <strong>Nada encontrado com esse filtro</strong>
+                <span>Nenhuma movimentação de {{ nomeMes().toLowerCase() }} combina com o filtro escolhido.</span>
+                <button type="button" class="mf-btn mf-btn--contorno vazio__acao" (click)="limparFiltros()">Limpar filtro</button>
+              </div>
+            } @else {
+              <div class="mf-vazio vazio">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 7h13M17 7l-3-3M17 7l-3 3" />
+                  <path d="M20 17H7M7 17l3-3M7 17l3 3" />
+                </svg>
+                <strong>Nenhuma movimentação em {{ nomeMes().toLowerCase() }}</strong>
+                @if (ehMesAtual()) {
+                  <span>Registre um depósito ou uma retirada e ele aparece aqui na hora.</span>
+                } @else {
+                  <span>Use as setas para ver outros meses.</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
     </div>
   </ng-template>
 </app-requer-carteira>
+
+<!-- Aviso de confirmação (depois de registrar ou excluir) -->
+<div class="aviso-regiao" aria-live="polite">
+  @if (aviso(); as a) {
+    <div class="aviso" [class.aviso--erro]="a.erro" role="status" animate.enter="aviso--entra" animate.leave="aviso--sai">
+      <svg class="aviso__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        @if (a.erro) {
+          <path d="M12 7v6M12 17h.01" />
+        } @else {
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        }
+      </svg>
+      <span>{{ a.texto }}</span>
+      <button type="button" class="aviso__fechar" aria-label="Fechar aviso" (click)="fecharAviso()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+  }
+</div>
+
+@if (tipoNovaMovimentacao(); as tipo) {
+  <app-nova-movimentacao-component
+    [tipo]="tipo"
+    [saldoAtual]="saldo()"
+    (concluido)="aoRegistrarMovimentacao()"
+    (fechado)="tipoNovaMovimentacao.set(null)"
+  />
+}
+
+@if (paraExcluir(); as mov) {
+  <app-excluir-movimentacao [movimentacao]="mov" [saldoAtual]="saldo()" (concluido)="aoExcluir($event)" (fechado)="paraExcluir.set(null)" />
+}

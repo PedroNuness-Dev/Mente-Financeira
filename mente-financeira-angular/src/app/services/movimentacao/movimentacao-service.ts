@@ -5,9 +5,24 @@ import { API_URL } from '../../api';
 import { AnaliseMensal } from '../../interfaces/movimentacao/AnaliseMensal';
 import { Movimentacao, Pagina } from '../../interfaces/movimentacao/Movimentacao';
 
+import { formatarDataIso } from '../../utils/formatar-data';
+import { TipoMovimentacao } from '../../interfaces/movimentacao/Movimentacao';
+
 /** Campos de ordenação que o backend aceita (os outros respondem 400). */
 export type OrdenacaoMovimentacoes = 'executionDate,desc' | 'movedAmount,desc';
-import { formatarDataIso } from '../../utils/formatar-data';
+
+/**
+ * Filtros do histórico. O backend aceita um filtro por vez: tipo OU categoria.
+ * Por isso a categoria, quando existe, ganha do tipo (que nem chega a ser enviado).
+ */
+export interface FiltroHistorico {
+  inicio: Date;
+  fim: Date;
+  tipo?: TipoMovimentacao | null;
+  categoriaId?: number | null;
+  pagina: number;
+  tamanho: number;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -46,6 +61,31 @@ export class MovimentacaoService {
         sort: ordenacao,
       },
     });
+  }
+
+  /**
+   * Histórico de um período com filtro por tipo ou por categoria (datas inclusivas),
+   * da movimentação mais nova para a mais antiga.
+   */
+  buscarHistorico(filtro: FiltroHistorico) {
+    const params: Record<string, string | number> = {
+      initialDate: formatarDataIso(filtro.inicio),
+      finalDate: formatarDataIso(filtro.fim),
+      page: filtro.pagina,
+      size: filtro.tamanho,
+      sort: 'executionDate,desc',
+    };
+    if (filtro.categoriaId != null) params['movementCategory'] = filtro.categoriaId;
+    else if (filtro.tipo) params['movementType'] = filtro.tipo;
+    return this.http.get<Pagina<Movimentacao>>(this.url, { params });
+  }
+
+  /**
+   * Exclui uma movimentação e desfaz o efeito dela no saldo (PUT /wallet/rollback/movement/{id}, 204):
+   * um depósito excluído sai do saldo; uma retirada excluída volta para ele.
+   */
+  excluir(movimentacaoId: number) {
+    return this.http.put<void>(`${API_URL}/api/user/wallet/rollback/movement/${movimentacaoId}`, null);
   }
 
   /** As movimentações mais recentes (o backend ordena da mais nova para a mais antiga). */

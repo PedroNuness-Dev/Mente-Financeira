@@ -36,3 +36,9 @@ export function mensagemErroMovimentacao(erro: HttpErrorResponse): string {
   if (erro.status === 404) return 'Não encontramos sua carteira ou essa categoria. Atualize a página e tente de novo.';
   return 'Algo deu errado ao registrar a movimentação. Tente novamente em instantes.';
 }
+
+export function mensagemErroExclusao(erro: HttpErrorResponse): string {
+  if (erro.status === 0) return SEM_CONEXAO;
+  if (erro.status === 404) return 'Não encontramos essa movimentação. Ela pode já ter sido excluída: atualize a lista.';
+  return 'Algo deu errado ao excluir a movimentação. Tente novamente em instantes.';
+}

@@ -1,0 +1,394 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+/* ---------- Botão: ícone da categoria escolhida + rótulo pequeno + valor ---------- */
+.gatilho {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  height: 100%;
+  min-height: 2.9rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+
+  &:hover,
+  &--aberto {
+    background: var(--surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 1px;
+  }
+
+  &__icone {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    color: var(--ink-soft);
+    transition:
+      background-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out);
+
+    svg {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+  }
+
+  &--ativo &__icone {
+    background: color-mix(in srgb, var(--primary-light) 18%, transparent);
+    color: var(--success-ink);
+    animation: mf-pop var(--dur-slow) var(--ease-spring);
+  }
+
+  &__textos {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  &__rotulo {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--ink-faint);
+  }
+
+  &__valor {
+    overflow: hidden;
+    font-size: 0.88rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__seta {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    color: var(--ink-faint);
+    transition: transform var(--dur-base) var(--ease-spring);
+  }
+
+  &--aberto &__seta {
+    transform: rotate(180deg);
+  }
+}
+
+/* ---------- Painel ---------- */
+.fundo {
+  display: none;
+}
+
+.painel {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: min(27rem, calc(100vw - 2rem));
+  max-height: min(26rem, 70vh);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 24px 56px -20px rgba(10, 20, 16, 0.55), var(--shadow-card);
+  overflow: hidden;
+  transform-origin: top left;
+
+  &--entra {
+    animation: painel-entra var(--dur-slow) var(--ease-spring);
+  }
+
+  &--sai {
+    animation: mf-fade-out var(--dur-fast) var(--ease-in) forwards;
+  }
+
+  &__alca {
+    display: none;
+  }
+
+  &__topo {
+    padding: 0.75rem 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  &__corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+@keyframes painel-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+/* "Todas as categorias": a opção que desfaz o filtro, no topo */
+.todas {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-light);
+  }
+
+  &__icone {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    color: var(--ink-soft);
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  &__check {
+    width: 1rem;
+    height: 1rem;
+    margin-left: auto;
+    color: var(--success-ink);
+  }
+
+  &--ativa {
+    border-color: color-mix(in srgb, var(--primary-light) 55%, transparent);
+    background: color-mix(in srgb, var(--primary-light) 8%, transparent);
+  }
+}
+
+/* ---------- Grupos: a cor do tipo tinge os ícones ---------- */
+.grupo {
+  --tom: var(--ink-faint);
+  --tom-texto: var(--ink-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  &--deposito {
+    --tom: var(--primary-light);
+    --tom-texto: var(--success-ink);
+  }
+
+  &--retirada {
+    --tom: var(--accent-gold);
+    --tom-texto: color-mix(in srgb, var(--accent-gold) 78%, var(--ink));
+  }
+
+  &__titulo {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+
+    &::before {
+      content: '';
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 50%;
+      background: var(--tom);
+    }
+  }
+
+  &__grade {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+}
+
+.opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 4.4rem;
+  padding: 0.5rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  animation: mf-rise var(--dur-base) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i), 10) * 16ms);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-spring);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--tom) 55%, transparent);
+    background: color-mix(in srgb, var(--tom) 7%, transparent);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tom);
+    outline-offset: 1px;
+  }
+
+  &__icone {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--tom) 16%, transparent);
+    color: var(--tom-texto);
+    transition: transform var(--dur-base) var(--ease-spring);
+
+    svg {
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+  }
+
+  &:hover &__icone {
+    transform: rotate(-6deg) scale(1.08);
+  }
+
+  &__nome {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &--ativa {
+    border-color: var(--tom);
+    background: color-mix(in srgb, var(--tom) 12%, transparent);
+    box-shadow: inset 0 0 0 1px var(--tom);
+  }
+}
+
+.vazio {
+  padding: 1.5rem 0.5rem;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--ink-faint);
+}
+
+/* ---------- Celular: folha que sobe da base ---------- */
+@media (max-width: 560px) {
+  .fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: block;
+    background: rgba(10, 20, 16, 0.6);
+    backdrop-filter: blur(6px);
+
+    &--entra {
+      animation: mf-fade-in var(--dur-slow) var(--ease-out);
+    }
+
+    &--sai {
+      animation: mf-fade-out 200ms var(--ease-in) forwards;
+    }
+  }
+
+  .painel {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 61;
+    width: 100vw;
+    max-height: 80dvh;
+    border-bottom: none;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+
+    &--entra {
+      animation: sobe var(--dur-slower) var(--ease-out);
+    }
+
+    &--sai {
+      animation: desce 200ms var(--ease-in) forwards;
+    }
+
+    &__alca {
+      display: block;
+      align-self: center;
+      width: 2.5rem;
+      height: 0.3rem;
+      margin-top: 0.5rem;
+      border-radius: 999px;
+      background: var(--border-strong);
+    }
+
+    &__corpo {
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+@keyframes sobe {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes desce {
+  to {
+    transform: translateY(100%);
+  }
+}
