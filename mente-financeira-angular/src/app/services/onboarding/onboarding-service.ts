@@ -1,7 +1,17 @@
 import { Injectable, signal } from '@angular/core';
 
-/** Prefixo da chave no localStorage; o id do usuário completa a chave (um registro por conta). */
+/**
+ * Prefixo da chave no localStorage; o id e a data de criação da conta completam a chave.
+ * Só o id não basta: com o banco recriado (H2 do perfil dev, ou uma conta apagada) outra conta
+ * recebe o mesmo id e herdaria o "já visto" da anterior.
+ */
 const PREFIXO_VISTO = 'mf:onboarding-visto:';
+
+/** O que identifica uma conta para lembrar do onboarding. */
+export interface ContaOnboarding {
+  id: number;
+  creationDate: string;
+}
 
 /**
  * Controla o modal de configuração inicial da carteira (onboarding).
@@ -25,8 +35,8 @@ export class OnboardingService {
   }
 
   /** Abre sozinho se for a primeira entrada desta conta; devolve se abriu. */
-  abrirNaPrimeiraVez(usuarioId: number): boolean {
-    const chave = PREFIXO_VISTO + usuarioId;
+  abrirNaPrimeiraVez(conta: ContaOnboarding): boolean {
+    const chave = `${PREFIXO_VISTO}${conta.id}:${conta.creationDate}`;
     if (this.lerVisto(chave)) return false;
     this.gravarVisto(chave);
     this.abrir();

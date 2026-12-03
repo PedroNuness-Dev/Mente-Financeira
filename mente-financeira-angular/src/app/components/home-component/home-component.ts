@@ -155,9 +155,9 @@ export class HomeComponent implements OnInit {
     // página e apareceria por cima dela. E espera o perfil, porque a lembrança é por usuário.
     effect(() => {
       const precisaConfigurar = this.estado() === 'pronto' && !this.temCarteira();
-      const usuarioId = this.usuario()?.id;
-      if (precisaConfigurar && !this.splash.ativa() && usuarioId !== undefined) {
-        untracked(() => this.onboarding.abrirNaPrimeiraVez(usuarioId));
+      const usuario = this.usuario();
+      if (precisaConfigurar && !this.splash.ativa() && usuario) {
+        untracked(() => this.onboarding.abrirNaPrimeiraVez(usuario));
       }
     });
   }
