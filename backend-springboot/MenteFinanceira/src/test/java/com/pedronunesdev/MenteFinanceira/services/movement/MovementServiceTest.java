@@ -186,7 +186,7 @@ class   MovementServiceTest {
                     .thenReturn(new PageImpl<>(List.of(movement), PAGEABLE, 1));
             when(movementMapper.toDto(movement)).thenReturn(dto);
 
-            Page<MovementResponse> result = movementService.findMovementHistory(null, null, PAGEABLE);
+            Page<MovementResponse> result = movementService.findMovementHistory(null, null, null, null, PAGEABLE);
 
             assertThat(result.getContent()).containsExactly(dto);
             assertThat(result.getTotalElements()).isEqualTo(1);
@@ -196,7 +196,7 @@ class   MovementServiceTest {
         @Test
         @DisplayName("Com só a data inicial, deve lançar erro sem consultar o banco")
         void shouldRejectWhenOnlyInitialDateIsGiven() {
-            assertThatThrownBy(() -> movementService.findMovementHistory(LocalDate.of(2026, 11, 1), null, PAGEABLE))
+            assertThatThrownBy(() -> movementService.findMovementHistory(LocalDate.of(2026, 11, 1), null, null, null, PAGEABLE))
                     .isInstanceOf(BusinessRuleException.class);
 
             verifyNoInteractions(movementRepository);
@@ -205,7 +205,7 @@ class   MovementServiceTest {
         @Test
         @DisplayName("Com só a data final, deve lançar erro sem consultar o banco")
         void shouldRejectWhenOnlyFinalDateIsGiven() {
-            assertThatThrownBy(() -> movementService.findMovementHistory(null, LocalDate.of(2026, 11, 30), PAGEABLE))
+            assertThatThrownBy(() -> movementService.findMovementHistory(null, LocalDate.of(2026, 11, 30), null, null, PAGEABLE))
                     .isInstanceOf(BusinessRuleException.class);
 
             verifyNoInteractions(movementRepository);
@@ -216,7 +216,7 @@ class   MovementServiceTest {
         void shouldRejectSortByNotAllowedProperty() {
             Pageable sortedByUnknown = PageRequest.of(0, 20, Sort.by("xyz"));
 
-            assertThatThrownBy(() -> movementService.findMovementHistory(null, null, sortedByUnknown))
+            assertThatThrownBy(() -> movementService.findMovementHistory(null, null, null, null, sortedByUnknown))
                     .isInstanceOf(BusinessRuleException.class)
                     .hasMessageContaining("xyz");
 
@@ -232,7 +232,7 @@ class   MovementServiceTest {
             when(movementRepository.findAllMovementsByUser(USER_ID, sortedByAmount))
                     .thenReturn(Page.empty(sortedByAmount));
 
-            Page<MovementResponse> result = movementService.findMovementHistory(null, null, sortedByAmount);
+            Page<MovementResponse> result = movementService.findMovementHistory(null, null, null, null, sortedByAmount);
 
             assertThat(result.getContent()).isEmpty();
             verify(movementRepository).findAllMovementsByUser(USER_ID, sortedByAmount);
@@ -244,7 +244,7 @@ class   MovementServiceTest {
             when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
 
             assertThatThrownBy(() -> movementService.findMovementHistory(
-                    LocalDate.of(2026, 11, 18), LocalDate.of(2026, 11, 17), PAGEABLE))
+                    LocalDate.of(2026, 11, 18), LocalDate.of(2026, 11, 17), null, null, PAGEABLE))
                     .isInstanceOf(BusinessRuleException.class);
 
             verifyNoInteractions(movementRepository);
@@ -257,7 +257,7 @@ class   MovementServiceTest {
             when(movementRepository.findMovementsByDate(any(), any(), any(), any()))
                     .thenReturn(Page.empty(PAGEABLE));
 
-            movementService.findMovementHistory(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), PAGEABLE);
+            movementService.findMovementHistory(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null, null, PAGEABLE);
 
             verify(movementRepository).findMovementsByDate(
                     USER_ID,
@@ -276,7 +276,7 @@ class   MovementServiceTest {
             when(movementRepository.findMovementsByDate(any(), any(), any(), any()))
                     .thenReturn(Page.empty(PAGEABLE));
 
-            movementService.findMovementHistory(day, day, PAGEABLE);
+            movementService.findMovementHistory(day, day, null, null, PAGEABLE);
 
             verify(movementRepository).findMovementsByDate(
                     USER_ID,
@@ -302,9 +302,85 @@ class   MovementServiceTest {
             when(movementMapper.toDto(second)).thenReturn(secondDto);
 
             Page<MovementResponse> result = movementService.findMovementHistory(
-                    LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), PAGEABLE);
+                    LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null, null, PAGEABLE);
 
             assertThat(result.getContent()).containsExactly(firstDto, secondDto);
+        }
+
+        @Test
+        @DisplayName("Com tipo e categoria ao mesmo tempo, deve lançar erro sem consultar o banco")
+        void shouldRejectWhenTypeAndCategoryAreGivenTogether() {
+            assertThatThrownBy(() -> movementService.findMovementHistory(
+                    LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), MovementType.RETIRADA, MERCADO.getMovementCategoryId(), PAGEABLE))
+                    .isInstanceOf(BusinessRuleException.class);
+
+            verifyNoInteractions(movementRepository);
+        }
+
+        @Test
+        @DisplayName("Com período e só o tipo, deve buscar por período e tipo")
+        void shouldQueryByPeriodAndTypeWhenOnlyTypeIsGiven() {
+            when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
+            when(movementRepository.findMovementsByDateAndMovementType(any(), any(), any(), any(), any()))
+                    .thenReturn(Page.empty(PAGEABLE));
+
+            movementService.findMovementHistory(
+                    LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), MovementType.ENTRADA, null, PAGEABLE);
+
+            verify(movementRepository).findMovementsByDateAndMovementType(
+                    USER_ID,
+                    LocalDateTime.of(2026, 11, 1, 0, 0),
+                    LocalDateTime.of(2026, 12, 1, 0, 0),
+                    MovementType.ENTRADA,
+                    PAGEABLE);
+            verify(movementRepository, never()).findMovementsByDate(any(), any(), any(), any());
+            verify(movementRepository, never()).findMovementsByDateAndMovementCategoryId(any(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Com período e só a categoria, deve buscar por período e categoria")
+        void shouldQueryByPeriodAndCategoryWhenOnlyCategoryIsGiven() {
+            when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
+            when(movementRepository.findMovementsByDateAndMovementCategoryId(any(), any(), any(), any(), any()))
+                    .thenReturn(Page.empty(PAGEABLE));
+
+            movementService.findMovementHistory(
+                    LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null, MERCADO.getMovementCategoryId(), PAGEABLE);
+
+            verify(movementRepository).findMovementsByDateAndMovementCategoryId(
+                    USER_ID,
+                    LocalDateTime.of(2026, 11, 1, 0, 0),
+                    LocalDateTime.of(2026, 12, 1, 0, 0),
+                    MERCADO.getMovementCategoryId(),
+                    PAGEABLE);
+            verify(movementRepository, never()).findMovementsByDate(any(), any(), any(), any());
+            verify(movementRepository, never()).findMovementsByDateAndMovementType(any(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Sem datas e só com o tipo, deve buscar todo o histórico daquele tipo")
+        void shouldQueryWholeHistoryByTypeWhenNoDatesAreGiven() {
+            when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
+            when(movementRepository.findAllMovementsByUserAndMovementType(USER_ID, MovementType.RETIRADA, PAGEABLE))
+                    .thenReturn(Page.empty(PAGEABLE));
+
+            movementService.findMovementHistory(null, null, MovementType.RETIRADA, null, PAGEABLE);
+
+            verify(movementRepository).findAllMovementsByUserAndMovementType(USER_ID, MovementType.RETIRADA, PAGEABLE);
+            verify(movementRepository, never()).findAllMovementsByUser(any(), any());
+        }
+
+        @Test
+        @DisplayName("Sem datas e só com a categoria, deve buscar todo o histórico daquela categoria")
+        void shouldQueryWholeHistoryByCategoryWhenNoDatesAreGiven() {
+            when(authenticationService.extractAuthenticatedUserId()).thenReturn(USER_ID);
+            when(movementRepository.findAllMovementsByUserAndMovementCategoryId(USER_ID, LAZER.getMovementCategoryId(), PAGEABLE))
+                    .thenReturn(Page.empty(PAGEABLE));
+
+            movementService.findMovementHistory(null, null, null, LAZER.getMovementCategoryId(), PAGEABLE);
+
+            verify(movementRepository).findAllMovementsByUserAndMovementCategoryId(USER_ID, LAZER.getMovementCategoryId(), PAGEABLE);
+            verify(movementRepository, never()).findAllMovementsByUser(any(), any());
         }
     }
 
