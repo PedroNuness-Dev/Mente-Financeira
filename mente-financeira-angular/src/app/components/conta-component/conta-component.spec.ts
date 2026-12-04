@@ -42,9 +42,15 @@ describe('ContaComponent', () => {
         {
           provide: MovimentacaoService,
           useValue: {
-            analisarPeriodo: () => of({ income: 0, withdrawal: 0, totalAmount: 0, categoryBreakdown: [] }),
-            contarTodas: () => of(0),
-            buscarUltimas: () => of([]),
+            buscarResumo: () =>
+              of({
+                totalIncome: 0,
+                totalWithdrawal: 0,
+                movementCountTotal: 0,
+                movementCountWithdrawal: 0,
+                movementCountDeposit: 0,
+                activeMonths: 0,
+              }),
           },
         },
       ],

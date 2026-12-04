@@ -382,6 +382,15 @@
       background: var(--accent-gold);
     }
   }
+
+  /* Quantos registros formam o valor: "2 depósitos" */
+  &__qtd {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--ink-soft);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
 }
 
 /* Quanto do total foi entrada e quanto foi saída */

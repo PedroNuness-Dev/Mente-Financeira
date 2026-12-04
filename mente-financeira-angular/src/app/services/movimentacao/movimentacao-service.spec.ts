@@ -59,6 +59,26 @@ describe('MovimentacaoService', () => {
 
     expect(resultado).toEqual([{ movementId: 1 }]);
   });
+
+  it('busca o resumo de todo o histórico numa requisição só', () => {
+    let resultado: unknown;
+    service.buscarResumo().subscribe((r) => (resultado = r));
+
+    const req = httpMock.expectOne(`${API}/summary`);
+    expect(req.request.method).toBe('GET');
+    const resumo = {
+      totalIncome: 1250.5,
+      totalWithdrawal: 80,
+      movementCountTotal: 3,
+      movementCountWithdrawal: 1,
+      movementCountDeposit: 2,
+      activeMonths: 1,
+    };
+    req.flush(resumo);
+
+    expect(resultado).toEqual(resumo);
+  });
+
   it('busca as movimentações de um período ordenadas por valor, com o tamanho pedido', () => {
     service.buscarDoPeriodo(new Date(2026, 11, 1), new Date(2026, 11, 31), 50, 'movedAmount,desc').subscribe();
 

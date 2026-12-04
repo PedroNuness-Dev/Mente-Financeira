@@ -1,6 +1,3 @@
-import { Movimentacao } from '../interfaces/movimentacao/Movimentacao';
-import { lerDataHora } from './formatar-data';
-
 /**
  * Níveis da conta ("jornada da mente"). Sobem pelo hábito de registrar, não pelo valor:
  * medir por dinheiro premiaria gastar mais e ganhar mais, e o app quer premiar a organização.
@@ -73,16 +70,6 @@ export function calcularNivel(habito: Habito): ProgressoNivel {
       meses: Math.max(0, proximo.meses - habito.meses),
     },
   };
-}
-
-/** Quantos meses diferentes (ano + mês) aparecem nas movimentações. */
-export function mesesComRegistro(movimentacoes: Pick<Movimentacao, 'executionDate'>[]): number {
-  const meses = new Set<string>();
-  for (const m of movimentacoes) {
-    const data = lerDataHora(m.executionDate);
-    if (data) meses.add(`${data.getFullYear()}-${data.getMonth()}`);
-  }
-  return meses.size;
 }
 
 /** "Faltam 12 registros e 1 mês com registro" (ou só a parte que falta). */

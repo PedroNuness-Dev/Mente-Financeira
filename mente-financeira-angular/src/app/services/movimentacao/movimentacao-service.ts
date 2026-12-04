@@ -4,6 +4,7 @@ import { map } from 'rxjs';
 import { API_URL } from '../../api';
 import { AnaliseMensal } from '../../interfaces/movimentacao/AnaliseMensal';
 import { Movimentacao, Pagina } from '../../interfaces/movimentacao/Movimentacao';
+import { ResumoMovimentacoes } from '../../interfaces/movimentacao/ResumoMovimentacoes';
 
 import { formatarDataIso } from '../../utils/formatar-data';
 import { TipoMovimentacao } from '../../interfaces/movimentacao/Movimentacao';
@@ -93,6 +94,14 @@ export class MovimentacaoService {
     return this.http
       .get<Pagina<Movimentacao>>(this.url, { params: { page: 0, size: 1 } })
       .pipe(map((pagina) => pagina.page?.totalElements ?? pagina.content?.length ?? 0));
+  }
+
+  /**
+   * Totais e contagens de todo o histórico, calculados numa consulta só no backend.
+   * Sem carteira, o backend devolve tudo zerado (200).
+   */
+  buscarResumo() {
+    return this.http.get<ResumoMovimentacoes>(`${this.url}/summary`);
   }
 
   /** As movimentações mais recentes (o backend ordena da mais nova para a mais antiga). */

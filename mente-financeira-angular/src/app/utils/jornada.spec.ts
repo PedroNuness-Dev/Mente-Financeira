@@ -1,4 +1,4 @@
-import { calcularNivel, mesesComRegistro, textoFaltam } from './jornada';
+import { calcularNivel, textoFaltam } from './jornada';
 
 describe('calcularNivel', () => {
   it('começa como Curioso e mede o progresso até Atento pelos registros', () => {
@@ -30,20 +30,6 @@ describe('calcularNivel', () => {
     expect(p.posicao).toBe(4);
     expect(p.proximo).toBeNull();
     expect(p.progresso).toBe(1);
-  });
-});
-
-describe('mesesComRegistro', () => {
-  it('conta meses diferentes, separando o mesmo mês de anos diferentes', () => {
-    expect(
-      mesesComRegistro([
-        { executionDate: '2026-12-03T10:00:00' },
-        { executionDate: '2026-12-01T08:00:00' },
-        { executionDate: '2026-11-20T08:00:00' },
-        { executionDate: '2025-12-20T08:00:00' },
-      ]),
-    ).toBe(3);
-    expect(mesesComRegistro([])).toBe(0);
   });
 });
 

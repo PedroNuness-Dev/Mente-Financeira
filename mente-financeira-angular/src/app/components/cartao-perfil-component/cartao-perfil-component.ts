@@ -1,25 +1,41 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, distinctUntilChanged, filter, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, map, of } from 'rxjs';
 import { UsuarioService } from '../../services/usuario/usuario-service';
 import { MovimentacaoService } from '../../services/movimentacao/movimentacao-service';
-import { formatarDataBr, lerDataHora } from '../../utils/formatar-data';
+import { ResumoMovimentacoes } from '../../interfaces/movimentacao/ResumoMovimentacoes';
+import { formatarDataBr } from '../../utils/formatar-data';
 import { formatarMoeda } from '../../utils/formatar-moeda';
-import { calcularNivel, mesesComRegistro, NIVEIS, textoFaltam } from '../../utils/jornada';
-
-/**
- * Até quantas movimentações recentes olhar para contar os meses com registro.
- * Os níveis pedem no máximo 6 meses; com 300 registros isso já fica garantido.
- */
-const LIMITE_PARA_MESES = 300;
+import { calcularNivel, NIVEIS, textoFaltam } from '../../utils/jornada';
 
 /** Tudo o que a pessoa fez desde que entrou no app. */
 export interface Jornada {
   entradas: number;
   saidas: number;
   registros: number;
+  depositos: number;
+  retiradas: number;
   meses: number;
+}
+
+const JORNADA_VAZIA: Jornada = { entradas: 0, saidas: 0, registros: 0, depositos: 0, retiradas: 0, meses: 0 };
+
+/** Traduz o resumo do backend para os nomes do cartão. */
+export function jornadaDoResumo(r: ResumoMovimentacoes): Jornada {
+  return {
+    entradas: Number(r.totalIncome) || 0,
+    saidas: Number(r.totalWithdrawal) || 0,
+    registros: r.movementCountTotal ?? 0,
+    depositos: r.movementCountDeposit ?? 0,
+    retiradas: r.movementCountWithdrawal ?? 0,
+    meses: r.activeMonths ?? 0,
+  };
+}
+
+/** "1 depósito", "3 retiradas". */
+export function contagem(qtd: number, singular: string, plural: string): string {
+  return `${qtd} ${qtd === 1 ? singular : plural}`;
 }
 
 /** Até duas iniciais do nome, para o avatar. */
@@ -39,7 +55,7 @@ const VOLTA_ANEL = 2 * Math.PI * RAIO_ANEL;
 /**
  * Cartão de perfil da aba Conta: quem é, desde quando, o nível na jornada (pelo hábito de
  * registrar) e os números desde o cadastro (total movimentado, entradas, saídas, registros).
- * Os números vêm da análise do período "cadastro → hoje" e da contagem do histórico.
+ * Os números vêm do resumo do histórico (`GET .../movements/summary`).
  */
 @Component({
   selector: 'app-cartao-perfil',
@@ -75,42 +91,18 @@ export class CartaoPerfilComponent {
     return j ? j.entradas + j.saidas : 0;
   });
 
+  readonly contagem = contagem;
+
   constructor() {
-    toObservable(this.usuario)
+    // Uma requisição só: o backend soma, conta e acha os meses com registro.
+    // Se algo falhar, os números ficam zerados em vez de quebrar o cartão.
+    this.movimentacaoService
+      .buscarResumo()
       .pipe(
-        map((u) => u?.creationDate),
-        filter((criacao): criacao is string => !!criacao),
-        distinctUntilChanged(),
-        switchMap((criacao) => this.carregar(criacao)),
+        map(jornadaDoResumo),
+        catchError(() => of(JORNADA_VAZIA)),
         takeUntilDestroyed(),
       )
       .subscribe((jornada) => this.jornada.set(jornada));
-  }
-
-  /** Sem carteira (ou se algo falhar), os números ficam zerados em vez de quebrar o cartão. */
-  private carregar(criacao: string): Observable<Jornada> {
-    const inicio = lerDataHora(criacao) ?? new Date();
-    return forkJoin({
-      analise: this.movimentacaoService.analisarPeriodo(inicio, new Date()).pipe(catchError(() => of(null))),
-      registros: this.movimentacaoService.contarTodas().pipe(catchError(() => of(0))),
-    }).pipe(
-      switchMap(({ analise, registros }) => {
-        const meses$ =
-          registros > 0
-            ? this.movimentacaoService.buscarUltimas(Math.min(registros, LIMITE_PARA_MESES)).pipe(
-                map(mesesComRegistro),
-                catchError(() => of(0)),
-              )
-            : of(0);
-        return meses$.pipe(
-          map((meses) => ({
-            entradas: analise?.income ?? 0,
-            saidas: analise?.withdrawal ?? 0,
-            registros,
-            meses,
-          })),
-        );
-      }),
-    );
   }
 }
