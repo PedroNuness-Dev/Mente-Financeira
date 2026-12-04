@@ -1,5 +1,6 @@
 package com.pedronunesdev.MenteFinanceira.controllers.user;
 
+import com.pedronunesdev.MenteFinanceira.dto.user.UserDeleteRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserResponse;
 import com.pedronunesdev.MenteFinanceira.services.user.UserService;
@@ -32,5 +33,11 @@ public class UserController {
         UserResponse userProfile = userService.findUserProfile();
 
         return ResponseEntity.ok(userProfile);
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> delete(@RequestBody @Valid UserDeleteRequest userDeleteRequest){
+        userService.delete(userDeleteRequest);
+        return ResponseEntity.noContent().build();
     }
 }

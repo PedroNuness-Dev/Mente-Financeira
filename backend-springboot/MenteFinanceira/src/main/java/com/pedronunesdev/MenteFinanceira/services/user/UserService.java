@@ -2,6 +2,7 @@ package com.pedronunesdev.MenteFinanceira.services.user;
 
 import com.pedronunesdev.MenteFinanceira.domain.role.Role;
 import com.pedronunesdev.MenteFinanceira.domain.user.User;
+import com.pedronunesdev.MenteFinanceira.dto.user.UserDeleteRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserResponse;
 import com.pedronunesdev.MenteFinanceira.enums.role.RoleType;
@@ -72,5 +73,20 @@ public class UserService {
             userAuthenticated.getCreationDate(),
             userAuthenticated.getUpdateDate()
         );
+    }
+
+    @Transactional
+    public void delete(UserDeleteRequest userDeleteRequest){
+
+        User user = authenticationService.getAuthenticatedUser();
+
+        String passwordVerify = userDeleteRequest.password();
+
+        String passwordUserAuthenticate = user.getPassword();
+
+        if (bCryptPasswordEncoder.matches(passwordVerify, passwordUserAuthenticate)){
+            userRepository.delete(user);
+            log.info("Usuário {} deletado com sucesso", user.getId());
+        }
     }
 }

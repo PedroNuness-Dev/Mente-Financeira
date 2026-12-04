@@ -44,7 +44,7 @@ public class Wallet {
     @Column(name = "update_date", nullable = false)
     private LocalDateTime updateDate;
 
-    @OneToMany(mappedBy = "wallet")
+    @OneToMany(mappedBy = "wallet", cascade = CascadeType.ALL)
     @Builder.Default
     private List<Movement> movements = new ArrayList<>();
 
