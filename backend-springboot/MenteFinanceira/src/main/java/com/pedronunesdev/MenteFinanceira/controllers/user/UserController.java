@@ -3,6 +3,7 @@ package com.pedronunesdev.MenteFinanceira.controllers.user;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserDeleteRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserResponse;
+import com.pedronunesdev.MenteFinanceira.dto.user.UserUpdateEmailRequest;
 import com.pedronunesdev.MenteFinanceira.services.user.UserService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,6 +34,14 @@ public class UserController {
         UserResponse userProfile = userService.findUserProfile();
 
         return ResponseEntity.ok(userProfile);
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<UserResponse> update(@RequestBody @Valid UserUpdateEmailRequest userUpdateEmailRequest){
+
+        UserResponse userResponse = userService.update(userUpdateEmailRequest);
+
+        return ResponseEntity.ok(userResponse);
     }
 
     @DeleteMapping("/me")

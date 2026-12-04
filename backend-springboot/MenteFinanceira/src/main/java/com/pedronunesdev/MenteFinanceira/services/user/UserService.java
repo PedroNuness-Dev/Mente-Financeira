@@ -5,7 +5,9 @@ import com.pedronunesdev.MenteFinanceira.domain.user.User;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserDeleteRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserRequest;
 import com.pedronunesdev.MenteFinanceira.dto.user.UserResponse;
+import com.pedronunesdev.MenteFinanceira.dto.user.UserUpdateEmailRequest;
 import com.pedronunesdev.MenteFinanceira.enums.role.RoleType;
+import com.pedronunesdev.MenteFinanceira.exception.BusinessRuleException;
 import com.pedronunesdev.MenteFinanceira.exception.EmailAlreadyRegisteredException;
 import com.pedronunesdev.MenteFinanceira.repositories.role.RoleRepository;
 import com.pedronunesdev.MenteFinanceira.repositories.user.UserRepository;
@@ -73,6 +75,31 @@ public class UserService {
             userAuthenticated.getCreationDate(),
             userAuthenticated.getUpdateDate()
         );
+    }
+
+    @Transactional
+    public UserResponse update(UserUpdateEmailRequest userUpdateEmailRequest){
+
+        if (userRepository.findByEmail(userUpdateEmailRequest.email()).isPresent()) throw new EmailAlreadyRegisteredException("O usuário não pode atualizar o email para um já cadastrado");
+
+        User user = authenticationService.getAuthenticatedUser();
+
+        String passwordVerify = userUpdateEmailRequest.password();
+
+        String passwordUserAuthenticate = user.getPassword();
+
+        if (bCryptPasswordEncoder.matches(passwordVerify, passwordUserAuthenticate)){
+            user.setEmail(userUpdateEmailRequest.email());
+            User userUpdated = userRepository.save(user);
+            return new UserResponse(
+                    userUpdated.getId(),
+                    userUpdated.getName(),
+                    userUpdated.getEmail(),
+                    userUpdated.getCreationDate(),
+                    userUpdated.getUpdateDate()
+            );
+        }
+        else throw new BusinessRuleException("Erro ao atualizar email do usuário, senha inválida ou incorreta");
     }
 
     @Transactional

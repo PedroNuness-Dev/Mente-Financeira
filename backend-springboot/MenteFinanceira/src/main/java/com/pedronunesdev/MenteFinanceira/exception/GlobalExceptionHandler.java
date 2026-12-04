@@ -91,7 +91,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleEmailAlreadyRegisteredException(EmailAlreadyRegisteredException ex, HttpServletRequest request){
         logClientError(request, HttpStatus.CONFLICT, "e-mail já cadastrado");
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "Este e-mail já está cadastrado");
+                ex.getMessage());
 
         problemDetail.setTitle("Violação de regras nos dados");
         return problemDetail;
