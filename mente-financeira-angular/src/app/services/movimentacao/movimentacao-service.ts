@@ -88,6 +88,13 @@ export class MovimentacaoService {
     return this.http.put<void>(`${API_URL}/api/user/wallet/rollback/movement/${movimentacaoId}`, null);
   }
 
+  /** Quantas movimentações o usuário tem, em todo o histórico (pede uma página de 1 e lê o total). */
+  contarTodas() {
+    return this.http
+      .get<Pagina<Movimentacao>>(this.url, { params: { page: 0, size: 1 } })
+      .pipe(map((pagina) => pagina.page?.totalElements ?? pagina.content?.length ?? 0));
+  }
+
   /** As movimentações mais recentes (o backend ordena da mais nova para a mais antiga). */
   buscarUltimas(quantidade: number) {
     return this.http

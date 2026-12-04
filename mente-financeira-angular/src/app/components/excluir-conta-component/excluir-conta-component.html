@@ -1,0 +1,112 @@
+<dialog
+  #dialogo
+  class="dialogo"
+  [class.dialogo--fechando]="fechando()"
+  aria-labelledby="excluir-conta-titulo"
+  aria-describedby="excluir-conta-aviso"
+  (cancel)="aoCancelar($event)"
+  (click)="aoClicarFundo($event)"
+>
+  <form class="caixa" [formGroup]="form" (ngSubmit)="confirmar()" novalidate>
+    <span class="alca" aria-hidden="true"></span>
+
+    <header class="cabecalho">
+      <img class="cabecalho__mascote" src="marca/mascote-preocupado.svg" alt="" width="250" height="262" />
+      <div>
+        <h2 id="excluir-conta-titulo" class="cabecalho__titulo">Excluir sua conta?</h2>
+        <p class="cabecalho__subtitulo">Essa ação é permanente e não pode ser desfeita.</p>
+      </div>
+    </header>
+
+    <!-- O aviso: tudo será perdido -->
+    <section id="excluir-conta-aviso" class="perdas">
+      <p class="perdas__titulo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4M12 17h.01" /></svg>
+        Tudo será perdido. Vamos apagar para sempre:
+      </p>
+      <ul class="perdas__lista">
+        @for (item of itens(); track item.icone; let i = $index) {
+          <li class="perda" [style.--i]="i">
+            <span class="perda__icone" aria-hidden="true">
+              @switch (item.icone) {
+                @case ('perfil') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                }
+                @case ('carteira') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg>
+                }
+                @case ('historico') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg>
+                }
+                @case ('analises') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9M13 17V5M8 17v-3" /></svg>
+                }
+              }
+            </span>
+            {{ item.texto }}
+          </li>
+        }
+      </ul>
+      <p class="perdas__rodape">Depois de excluída, não é possível recuperar a conta nem os dados.</p>
+    </section>
+
+    <label class="ciente" [class.ciente--erro]="erroCiente()">
+      <input type="checkbox" formControlName="ciente" [attr.aria-invalid]="erroCiente()" [attr.aria-describedby]="erroCiente() ? 'ciente-erro' : null" />
+      <span class="ciente__caixa" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+      </span>
+      <span>Entendo que vou perder todos os meus dados e que isso não pode ser desfeito.</span>
+    </label>
+    @if (erroCiente()) {
+      <span id="ciente-erro" class="mf-field__erro ciente__erro" role="alert" animate.enter="mf-enter-drop">Marque a caixa acima para confirmar.</span>
+    }
+
+    <div class="mf-field">
+      <label class="mf-field__label" for="excluir-senha">Confirme sua senha</label>
+      <div class="mf-input mf-input--com-acao" [class.mf-input--invalido]="!!erroSenha()">
+        <svg class="mf-input__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+        <input
+          id="excluir-senha"
+          [type]="mostrarSenha() ? 'text' : 'password'"
+          formControlName="senha"
+          autocomplete="current-password"
+          maxlength="72"
+          [attr.aria-invalid]="!!erroSenha()"
+          [attr.aria-describedby]="erroSenha() ? 'excluir-senha-erro' : null"
+        />
+        <button
+          type="button"
+          class="mf-input__acao"
+          (click)="alternarSenha()"
+          [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
+          [attr.aria-pressed]="mostrarSenha()"
+        >
+          @if (mostrarSenha()) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" /></svg>
+          }
+        </button>
+      </div>
+      @if (erroSenha(); as mensagem) {
+        <span id="excluir-senha-erro" class="mf-field__erro" role="alert" animate.enter="mf-enter-drop">{{ mensagem }}</span>
+      }
+    </div>
+
+    @if (erro(); as mensagem) {
+      <p class="mf-alert mf-alert--erro erro" role="alert">{{ mensagem }}</p>
+    }
+
+    <footer class="rodape">
+      <button #botaoCancelar type="button" class="mf-btn mf-btn--contorno" (click)="fechar()" [disabled]="enviando()">Cancelar</button>
+      <button type="submit" class="mf-btn perigo" [disabled]="enviando()" [attr.aria-busy]="enviando()">
+        @if (enviando()) {
+          <span class="mf-spinner" aria-hidden="true"></span>
+          Excluindo...
+        } @else {
+          Excluir minha conta
+        }
+      </button>
+    </footer>
+  </form>
+</dialog>

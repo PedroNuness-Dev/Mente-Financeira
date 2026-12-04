@@ -38,6 +38,28 @@ describe('LoginComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('lê o aviso e o e-mail do histórico quando a navegação já terminou, e tira os dois de lá', () => {
+    history.replaceState({ navigationId: 3, email: 'novo@exemplo.test', aviso: 'Seu e-mail foi alterado.' }, '');
+
+    const outro = TestBed.createComponent(LoginComponent).componentInstance;
+
+    expect(outro.aviso()).toBe('Seu e-mail foi alterado.');
+    expect(outro.form.controls.email.value).toBe('novo@exemplo.test');
+    expect(history.state).toEqual({ navigationId: 3 });
+    history.replaceState(null, '');
+  });
+
+  it('com o e-mail já preenchido, o foco vai para a senha', async () => {
+    history.replaceState({ email: 'novo@exemplo.test' }, '');
+    const outro = TestBed.createComponent(LoginComponent);
+    document.body.appendChild(outro.nativeElement);
+    await outro.whenStable();
+
+    expect(document.activeElement?.id).toBe('senha');
+    outro.nativeElement.remove();
+    history.replaceState(null, '');
+  });
+
   it('não mostra erro de campo obrigatório só por entrar e sair do campo', () => {
     component.form.controls.email.markAsTouched();
     component.form.controls.senha.markAsTouched();

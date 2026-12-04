@@ -54,4 +54,34 @@ describe('UsuarioService', () => {
 
     expect(service.usuario()).toEqual(usuario);
   });
+
+  it('atualiza nome, e-mail e senha com PUT nos endpoints próprios e guarda o perfil novo', () => {
+    service.atualizarNome({ name: 'Pedro N', password: 'abc12345' }).subscribe();
+    let req = httpMock.expectOne('http://localhost:8080/api/users/name/me');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ name: 'Pedro N', password: 'abc12345' });
+    req.flush({ ...usuario, name: 'Pedro N' });
+    expect(service.usuario()?.name).toBe('Pedro N');
+
+    service.atualizarEmail({ email: 'novo@teste.com', password: 'abc12345' }).subscribe();
+    req = httpMock.expectOne('http://localhost:8080/api/users/email/me');
+    expect(req.request.method).toBe('PUT');
+    req.flush({ ...usuario, email: 'novo@teste.com' });
+    expect(service.usuario()?.email).toBe('novo@teste.com');
+
+    service.atualizarSenha({ currentPassword: 'abc12345', newPassword: 'nova12345' }).subscribe();
+    req = httpMock.expectOne('http://localhost:8080/api/users/password/me');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ currentPassword: 'abc12345', newPassword: 'nova12345' });
+    req.flush(usuario);
+  });
+
+  it('excluirConta faz DELETE em /api/users/me levando a senha no corpo', () => {
+    service.excluirConta({ password: 'abc12345' }).subscribe();
+
+    const req = httpMock.expectOne('http://localhost:8080/api/users/me');
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body).toEqual({ password: 'abc12345' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
 });

@@ -43,6 +43,15 @@ export class OnboardingService {
     return true;
   }
 
+  /** Apaga a marca de "já visto" da conta (usado ao excluir a conta: nada dela fica no aparelho). */
+  esquecer(conta: ContaOnboarding): void {
+    try {
+      localStorage.removeItem(`${PREFIXO_VISTO}${conta.id}:${conta.creationDate}`);
+    } catch {
+      /* sem armazenamento: não há o que apagar */
+    }
+  }
+
   // localStorage pode estar indisponível (modo privado restrito): nesse caso, trata como "já visto"
   private lerVisto(chave: string): boolean {
     try {

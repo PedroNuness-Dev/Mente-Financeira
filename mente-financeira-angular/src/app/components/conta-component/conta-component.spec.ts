@@ -3,32 +3,14 @@ import { signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
 
-import { ContaComponent, iniciaisDe, tempoDesde } from './conta-component';
+import { of } from 'rxjs';
+import { ContaComponent } from './conta-component';
 import { UsuarioService } from '../../services/usuario/usuario-service';
 import { AuthService } from '../../services/auth/auth-service';
 import { Tema, ThemeService } from '../../services/theme/theme-service';
 import { UsuarioResponse } from '../../interfaces/usuario/UsuarioResponse';
-
-describe('tempoDesde', () => {
-  const agora = new Date(2026, 11, 3, 12);
-
-  it('conta em dias, meses e anos', () => {
-    expect(tempoDesde(new Date(2026, 11, 3, 8), agora)).toBe('hoje');
-    expect(tempoDesde(new Date(2026, 11, 2, 8), agora)).toBe('1 dia');
-    expect(tempoDesde(new Date(2026, 10, 20), agora)).toBe('13 dias');
-    expect(tempoDesde(new Date(2026, 9, 1), agora)).toBe('2 meses');
-    expect(tempoDesde(new Date(2025, 10, 1), agora)).toBe('1 ano');
-    expect(tempoDesde(null, agora)).toBe('—');
-  });
-});
-
-describe('iniciaisDe', () => {
-  it('usa até duas iniciais', () => {
-    expect(iniciaisDe('pedro victor nunes')).toBe('PV');
-    expect(iniciaisDe('Ana')).toBe('A');
-    expect(iniciaisDe(undefined)).toBe('');
-  });
-});
+import { OnboardingService } from '../../services/onboarding/onboarding-service';
+import { MovimentacaoService } from '../../services/movimentacao/movimentacao-service';
 
 describe('ContaComponent', () => {
   let fixture: ComponentFixture<ContaComponent>;
@@ -57,6 +39,14 @@ describe('ContaComponent', () => {
         { provide: ThemeService, useValue: { tema, alternar } },
         { provide: AuthService, useValue: { logout } },
         { provide: Router, useValue: { navigate } },
+        {
+          provide: MovimentacaoService,
+          useValue: {
+            analisarPeriodo: () => of({ income: 0, withdrawal: 0, totalAmount: 0, categoryBreakdown: [] }),
+            contarTodas: () => of(0),
+            buscarUltimas: () => of([]),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -64,11 +54,11 @@ describe('ContaComponent', () => {
     await fixture.whenStable();
   });
 
-  it('mostra o nome, o e-mail e as iniciais do usuário', () => {
+  it('mostra o cartão de perfil com o nome, o e-mail e as iniciais do usuário', () => {
     const texto = fixture.nativeElement.textContent;
     expect(texto).toContain('Pedro Nunes');
     expect(texto).toContain('pedro@exemplo.test');
-    expect(fixture.nativeElement.querySelector('.perfil__avatar').textContent.trim()).toBe('PN');
+    expect(fixture.nativeElement.querySelector('app-cartao-perfil .avatar__iniciais').textContent.trim()).toBe('PN');
   });
 
   it('marca o tema atual e só troca ao escolher o outro', () => {
@@ -87,5 +77,35 @@ describe('ContaComponent', () => {
 
     expect(logout).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/auth/login'], { replaceUrl: true });
+  });
+
+  it('mostra os dados de acesso e a zona de exclusão da conta', () => {
+    const texto = fixture.nativeElement.textContent;
+    expect(texto).toContain('Dados de acesso');
+    expect(texto).toContain('Excluir conta');
+    expect(fixture.nativeElement.querySelector('app-excluir-conta')).toBeNull();
+  });
+
+  it('depois de trocar o e-mail, sai e leva o novo e-mail para o login', () => {
+    fixture.componentInstance.aoAlterarEmail('novo@exemplo.test');
+
+    expect(logout).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/auth/login'], {
+      replaceUrl: true,
+      state: { email: 'novo@exemplo.test', aviso: expect.stringContaining('novo e-mail') },
+    });
+  });
+
+  it('conta excluída: esquece o onboarding da conta, sai e avisa no login', () => {
+    const esquecer = vi.spyOn(TestBed.inject(OnboardingService), 'esquecer');
+
+    fixture.componentInstance.aoExcluirConta();
+
+    expect(esquecer).toHaveBeenCalledWith(usuario);
+    expect(logout).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/auth/login'], {
+      replaceUrl: true,
+      state: { aviso: expect.stringContaining('excluída') },
+    });
   });
 });

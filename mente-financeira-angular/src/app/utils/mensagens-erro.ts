@@ -37,6 +37,24 @@ export function mensagemErroMovimentacao(erro: HttpErrorResponse): string {
   return 'Algo deu errado ao registrar a movimentação. Tente novamente em instantes.';
 }
 
+/**
+ * Ajustes da conta (nome, e-mail, senha). O 400 vira `null`: é senha atual incorreta
+ * (o front já barra os outros casos), e a tela mostra isso no próprio campo de senha.
+ */
+export function mensagemErroDadosConta(erro: HttpErrorResponse): string | null {
+  if (erro.status === 0) return SEM_CONEXAO;
+  if (erro.status === 400) return null;
+  if (erro.status === 409) return 'Este e-mail já está em uso por outra conta.';
+  return 'Algo deu errado ao salvar. Tente novamente em instantes.';
+}
+
+/** Exclusão da conta. O 400 (senha incorreta) também fica no campo, então vira `null`. */
+export function mensagemErroExclusaoConta(erro: HttpErrorResponse): string | null {
+  if (erro.status === 0) return SEM_CONEXAO;
+  if (erro.status === 400) return null;
+  return 'Algo deu errado ao excluir sua conta. Nada foi apagado: tente novamente em instantes.';
+}
+
 export function mensagemErroExclusao(erro: HttpErrorResponse): string {
   if (erro.status === 0) return SEM_CONEXAO;
   if (erro.status === 404) return 'Não encontramos essa movimentação. Ela pode já ter sido excluída: atualize a lista.';

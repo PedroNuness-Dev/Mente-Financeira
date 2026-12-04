@@ -1,0 +1,303 @@
+/* Mesmo comportamento dos outros diálogos: entra com mola, fundo desfocado,
+   vira folha que sobe da base no celular. */
+.dialogo {
+  width: min(480px, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--ink);
+  overflow: visible;
+  animation: entra var(--dur-slower) var(--ease-spring);
+
+  &::backdrop {
+    background: rgba(10, 20, 16, 0.6);
+    backdrop-filter: blur(6px);
+    animation: mf-fade-in var(--dur-slow) var(--ease-out);
+  }
+
+  &--fechando,
+  &--fechando::backdrop {
+    animation: mf-fade-out 200ms var(--ease-in) forwards;
+  }
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+.caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow-y: auto;
+}
+
+.alca {
+  display: none;
+}
+
+/* ---------- Cabeçalho com o mascote preocupado ---------- */
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+
+  &__mascote {
+    flex-shrink: 0;
+    width: 3.4rem;
+    height: auto;
+    transform-origin: 50% 90%;
+    animation: susto 600ms var(--ease-out) 120ms backwards;
+  }
+
+  &__titulo {
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  &__subtitulo {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+  }
+}
+
+@keyframes susto {
+  0% { opacity: 0; transform: translateY(8px) scale(0.6) rotate(-10deg); }
+  55% { opacity: 1; transform: translateY(-2px) scale(1.05) rotate(5deg); }
+  80% { transform: rotate(-2deg); }
+}
+
+/* ---------- O que será perdido ---------- */
+.perdas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+
+  &__titulo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--danger);
+    font-size: 0.88rem;
+    font-weight: 800;
+
+    svg {
+      flex-shrink: 0;
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+  }
+
+  &__lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__rodape {
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+}
+
+/* Cada item entra em sequência e fica "riscado", como algo que vai sumir */
+.perda {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  animation: mf-rise var(--dur-base) var(--ease-out) calc(200ms + var(--i, 0) * 70ms) backwards;
+
+  &__icone {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--danger);
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      width: 70%;
+      height: 2px;
+      border-radius: 1px;
+      background: currentColor;
+      transform: rotate(-45deg) scaleX(1);
+      transform-origin: left center;
+      animation: risca 280ms var(--ease-out) calc(420ms + var(--i, 0) * 70ms) backwards;
+    }
+  }
+}
+
+@keyframes risca {
+  from {
+    transform: rotate(-45deg) scaleX(0);
+  }
+}
+
+/* ---------- Caixa "Entendo que..." ---------- */
+.ciente {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__caixa {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.1rem;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 0.35rem;
+    color: transparent;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+
+    svg {
+      width: 0.8rem;
+      height: 0.8rem;
+    }
+  }
+
+  input:checked + &__caixa {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #fff;
+
+    svg {
+      animation: mf-pop var(--dur-slow) var(--ease-bounce);
+    }
+  }
+
+  input:focus-visible + &__caixa {
+    outline: 2px solid var(--danger);
+    outline-offset: 2px;
+  }
+
+  &--erro &__caixa {
+    border-color: var(--danger);
+  }
+
+  &__erro {
+    margin-top: -0.7rem;
+    padding-left: 1.9rem;
+  }
+}
+
+.erro {
+  margin: 0;
+}
+
+/* ---------- Rodapé ---------- */
+.rodape {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.perigo {
+  color: #fff;
+  background: var(--danger);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 86%, #000);
+  }
+
+  &:focus-visible {
+    outline-color: var(--danger);
+  }
+}
+
+/* ---------- Celular: folha que sobe da base ---------- */
+@media (max-width: 560px) {
+  .dialogo {
+    width: 100vw;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation: sobe var(--dur-slower) var(--ease-out);
+
+    &--fechando {
+      animation: desce 200ms var(--ease-in) forwards;
+    }
+  }
+
+  .caixa {
+    max-height: 92dvh;
+    padding: 0.5rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
+    border-bottom: none;
+  }
+
+  .alca {
+    display: block;
+    align-self: center;
+    width: 2.5rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  .cabecalho__mascote {
+    width: 2.8rem;
+  }
+
+  /* Empilhados: a exclusão fica embaixo, ao alcance do polegar */
+  .rodape {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@keyframes sobe {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes desce {
+  to {
+    transform: translateY(100%);
+  }
+}

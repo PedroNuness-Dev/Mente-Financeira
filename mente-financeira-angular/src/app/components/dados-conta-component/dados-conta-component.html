@@ -1,0 +1,256 @@
+<section class="mf-card" aria-labelledby="titulo-dados">
+  <div class="mf-card__cabecalho">
+    <h2 id="titulo-dados" class="mf-card__titulo">Dados de acesso</h2>
+    <span class="mf-card__apoio">Para mudar, confirme sua senha</span>
+  </div>
+
+  @if (usuario(); as u) {
+    <ul class="dados">
+      <!-- ---------- Nome ---------- -->
+      <li class="dado" [class.dado--aberto]="editando() === 'nome'">
+        <div class="dado__linha">
+          <span class="dado__icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+          </span>
+          <div class="dado__textos">
+            <span class="dado__rotulo">Nome</span>
+            <span class="dado__valor">{{ u.name }}</span>
+          </div>
+          @if (salvo() === 'nome') {
+            <ng-container *ngTemplateOutlet="selo; context: { $implicit: 'Nome atualizado' }" />
+          }
+          <button
+            id="alterar-nome"
+            type="button"
+            class="dado__alterar"
+            [attr.aria-expanded]="editando() === 'nome'"
+            aria-controls="editor-nome"
+            (click)="alternar('nome')"
+          >
+            {{ editando() === 'nome' ? 'Fechar' : 'Alterar' }}
+          </button>
+        </div>
+
+        @if (editando() === 'nome') {
+          <form id="editor-nome" class="editor" [formGroup]="formNome" (ngSubmit)="salvar('nome')" novalidate animate.enter="mf-enter-drop">
+            <div class="mf-field">
+              <label class="mf-field__label" for="campo-nome">Novo nome</label>
+              <div class="mf-input" [class.mf-input--invalido]="!!erroNome()">
+                <svg class="mf-input__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                <input
+                  id="campo-nome"
+                  type="text"
+                  formControlName="nome"
+                  autocomplete="name"
+                  maxlength="100"
+                  [attr.aria-invalid]="!!erroNome()"
+                  [attr.aria-describedby]="erroNome() ? 'campo-nome-erro' : null"
+                />
+              </div>
+              @if (erroNome(); as mensagem) {
+                <span id="campo-nome-erro" class="mf-field__erro" role="alert" animate.enter="mf-enter-drop">{{ mensagem }}</span>
+              }
+            </div>
+
+            <ng-container
+              *ngTemplateOutlet="campoSenha; context: { $implicit: formNome.controls.senha, id: 'senha-nome', rotulo: 'Senha atual', auto: 'current-password', erro: erroSenhaAtual(formNome.controls.senha) }"
+            />
+
+            <ng-container *ngTemplateOutlet="rodape; context: { $implicit: 'Salvar nome' }" />
+          </form>
+        }
+      </li>
+
+      <!-- ---------- E-mail ---------- -->
+      <li class="dado" [class.dado--aberto]="editando() === 'email'">
+        <div class="dado__linha">
+          <span class="dado__icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+          </span>
+          <div class="dado__textos">
+            <span class="dado__rotulo">E-mail</span>
+            <span class="dado__valor">{{ u.email }}</span>
+          </div>
+          <button
+            id="alterar-email"
+            type="button"
+            class="dado__alterar"
+            [attr.aria-expanded]="editando() === 'email'"
+            aria-controls="editor-email"
+            (click)="alternar('email')"
+          >
+            {{ editando() === 'email' ? 'Fechar' : 'Alterar' }}
+          </button>
+        </div>
+
+        @if (editando() === 'email') {
+          @if (emailTrocado(); as email) {
+            <!-- Confirmação: dá tempo de ler antes de ir para o login -->
+            <div id="editor-email" class="trocado" role="status" animate.enter="mf-enter-drop">
+              <span class="trocado__icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+              </span>
+              <div class="trocado__textos">
+                <strong>E-mail alterado!</strong>
+                <span>Agora é só entrar com <b>{{ email }}</b>. Abrindo a tela de entrada...</span>
+              </div>
+              <span class="trocado__progresso" aria-hidden="true"><span></span></span>
+            </div>
+          } @else {
+            <form id="editor-email" class="editor" [formGroup]="formEmail" (ngSubmit)="salvar('email')" novalidate animate.enter="mf-enter-drop">
+              <div class="mf-field">
+                <label class="mf-field__label" for="campo-email">Novo e-mail</label>
+                <div class="mf-input" [class.mf-input--invalido]="!!erroEmail()">
+                  <svg class="mf-input__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+                  <input
+                    id="campo-email"
+                    type="email"
+                    formControlName="email"
+                    autocomplete="email"
+                    placeholder="seu.novo@email.com"
+                    [attr.aria-invalid]="!!erroEmail()"
+                    [attr.aria-describedby]="erroEmail() ? 'campo-email-erro' : 'email-aviso'"
+                  />
+                </div>
+                @if (erroEmail(); as mensagem) {
+                  <span id="campo-email-erro" class="mf-field__erro" role="alert" animate.enter="mf-enter-drop">{{ mensagem }}</span>
+                }
+              </div>
+
+              <ng-container
+                *ngTemplateOutlet="campoSenha; context: { $implicit: formEmail.controls.senha, id: 'senha-email', rotulo: 'Senha atual', auto: 'current-password', erro: erroSenhaAtual(formEmail.controls.senha) }"
+              />
+
+              <!-- Prévia ao vivo de como vai ser o próximo login -->
+              <div class="proximo">
+                <div class="proximo__cartao" aria-hidden="true">
+                  <span class="proximo__rotulo">Seu próximo acesso</span>
+                  <span class="proximo__campo proximo__campo--novo" [class.proximo__campo--vazio]="!novoEmail().trim()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+                    <span class="proximo__valor">{{ novoEmail().trim() || 'seu novo e-mail' }}</span>
+                  </span>
+                  <span class="proximo__campo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    <span class="proximo__valor proximo__valor--senha">••••••••</span>
+                    <span class="proximo__selo">a mesma</span>
+                  </span>
+                </div>
+                <p id="email-aviso" class="proximo__texto">
+                  <strong>Você vai entrar de novo.</strong>
+                  Por segurança, salvar encerra esta sessão. Na tela de entrada o novo e-mail já vem preenchido: é só digitar a sua senha de sempre.
+                </p>
+              </div>
+
+              <ng-container *ngTemplateOutlet="rodape; context: { $implicit: 'Salvar e entrar de novo' }" />
+            </form>
+          }
+        }
+      </li>
+
+      <!-- ---------- Senha ---------- -->
+      <li class="dado" [class.dado--aberto]="editando() === 'senha'">
+        <div class="dado__linha">
+          <span class="dado__icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+          </span>
+          <div class="dado__textos">
+            <span class="dado__rotulo">Senha</span>
+            <span class="dado__valor dado__valor--senha" aria-label="Senha oculta">••••••••</span>
+          </div>
+          @if (salvo() === 'senha') {
+            <ng-container *ngTemplateOutlet="selo; context: { $implicit: 'Senha trocada' }" />
+          }
+          <button
+            id="alterar-senha"
+            type="button"
+            class="dado__alterar"
+            [attr.aria-expanded]="editando() === 'senha'"
+            aria-controls="editor-senha"
+            (click)="alternar('senha')"
+          >
+            {{ editando() === 'senha' ? 'Fechar' : 'Alterar' }}
+          </button>
+        </div>
+
+        @if (editando() === 'senha') {
+          <form id="editor-senha" class="editor" [formGroup]="formSenha" (ngSubmit)="salvar('senha')" novalidate animate.enter="mf-enter-drop">
+            <ng-container
+              *ngTemplateOutlet="campoSenha; context: { $implicit: formSenha.controls.atual, id: 'campo-senha', rotulo: 'Senha atual', auto: 'current-password', erro: erroSenhaAtual(formSenha.controls.atual) }"
+            />
+
+            <div class="editor__par">
+              <ng-container
+                *ngTemplateOutlet="campoSenha; context: { $implicit: formSenha.controls.nova, id: 'senha-nova', rotulo: 'Nova senha', auto: 'new-password', erro: erroNovaSenha(), dica: dicaSenha }"
+              />
+              <ng-container
+                *ngTemplateOutlet="campoSenha; context: { $implicit: formSenha.controls.confirmar, id: 'senha-confirmar', rotulo: 'Repita a nova senha', auto: 'new-password', erro: erroConfirmacao() }"
+              />
+            </div>
+
+            <ng-container *ngTemplateOutlet="rodape; context: { $implicit: 'Trocar senha' }" />
+          </form>
+        }
+      </li>
+    </ul>
+  }
+</section>
+
+<!-- Campo de senha com o botão de mostrar/ocultar (o mesmo estado vale para todos os campos abertos) -->
+<ng-template #campoSenha let-controle let-id="id" let-rotulo="rotulo" let-auto="auto" let-erro="erro" let-dica="dica">
+  <div class="mf-field">
+    <label class="mf-field__label" [for]="id">{{ rotulo }}</label>
+    <div class="mf-input mf-input--com-acao" [class.mf-input--invalido]="!!erro">
+      <svg class="mf-input__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+      <input
+        [id]="id"
+        [type]="mostrarSenha() ? 'text' : 'password'"
+        [formControl]="controle"
+        [attr.autocomplete]="auto"
+        maxlength="72"
+        [attr.aria-invalid]="!!erro"
+        [attr.aria-describedby]="erro ? id + '-erro' : dica ? id + '-dica' : null"
+      />
+      <button
+        type="button"
+        class="mf-input__acao"
+        (click)="alternarSenha()"
+        [attr.aria-label]="mostrarSenha() ? 'Ocultar senhas' : 'Mostrar senhas'"
+        [attr.aria-pressed]="mostrarSenha()"
+      >
+        @if (mostrarSenha()) {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" /></svg>
+        }
+      </button>
+    </div>
+    @if (erro) {
+      <span [id]="id + '-erro'" class="mf-field__erro" role="alert" animate.enter="mf-enter-drop">{{ erro }}</span>
+    } @else if (dica) {
+      <span [id]="id + '-dica'" class="editor__dica">{{ dica }}</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #rodape let-rotulo>
+  @if (erro(); as mensagem) {
+    <p class="mf-alert mf-alert--erro" role="alert">{{ mensagem }}</p>
+  }
+  <div class="editor__acoes">
+    <button type="submit" class="mf-btn mf-btn--primario" [disabled]="enviando()" [attr.aria-busy]="enviando()">
+      @if (enviando()) {
+        <span class="mf-spinner" aria-hidden="true"></span>
+        Salvando...
+      } @else {
+        {{ rotulo }}
+      }
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #selo let-texto>
+  <span class="dado__salvo" role="status" animate.enter="mf-enter-pop" animate.leave="mf-leave-fade">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+    <span class="dado__salvo-texto">{{ texto }}</span>
+  </span>
+</ng-template>

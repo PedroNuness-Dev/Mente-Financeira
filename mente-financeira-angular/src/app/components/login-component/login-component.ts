@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { centroDoElemento, SplashService } from '../../services/splash/splash-service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,6 +15,17 @@ export interface LoginNavigationState {
 
 type CampoLogin = 'email' | 'senha';
 
+/**
+ * O aviso vale só para a chegada: tira e-mail e aviso do histórico (mantendo o que o router
+ * guarda lá), para não reaparecerem ao recarregar a página.
+ */
+function esquecerAvisoDoHistorico(): void {
+  const atual = history.state as (LoginNavigationState & Record<string, unknown>) | null;
+  if (!atual || (!('email' in atual) && !('aviso' in atual))) return;
+  const { email: _email, aviso: _aviso, ...resto } = atual;
+  history.replaceState(resto, '');
+}
+
 @Component({
   selector: 'app-login-component',
   imports: [ReactiveFormsModule, RouterLink],
@@ -28,6 +39,7 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly splash = inject(SplashService);
   private readonly botaoEntrar = viewChild<ElementRef<HTMLButtonElement>>('botaoEntrar');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email, Validators.pattern(EMAIL_PATTERN)]],
@@ -41,9 +53,19 @@ export class LoginComponent {
   readonly aviso = signal<string | null>(null);
 
   constructor() {
-    const state = this.router.currentNavigation()?.extras.state as LoginNavigationState | undefined;
-    if (state?.email) this.form.controls.email.setValue(state.email);
+    // Com as transições de página, o login às vezes nasce quando a navegação já terminou:
+    // aí o estado só está no histórico do navegador (o router guarda o `state` lá também)
+    const state = (this.router.currentNavigation()?.extras.state ?? history.state) as
+      | LoginNavigationState
+      | null
+      | undefined;
+    if (state?.email) {
+      this.form.controls.email.setValue(state.email);
+      // O e-mail já veio: o próximo passo é a senha
+      afterNextRender(() => this.host.nativeElement.querySelector<HTMLInputElement>('#senha')?.focus());
+    }
     if (state?.aviso) this.aviso.set(state.aviso);
+    esquecerAvisoDoHistorico();
   }
 
   alternarSenha(): void {

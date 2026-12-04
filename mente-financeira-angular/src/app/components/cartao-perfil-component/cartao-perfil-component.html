@@ -1,0 +1,141 @@
+@if (usuario(); as u) {
+  <section class="perfil" [attr.data-nivel]="progresso().nivel.id" aria-label="Seu perfil">
+    <div class="perfil__capa" aria-hidden="true"></div>
+
+    <!-- Avatar com o anel de progresso até o próximo nível -->
+    <div class="perfil__topo">
+      <div class="avatar">
+        <svg class="avatar__anel" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="avatar__trilho" cx="50" cy="50" [attr.r]="raioAnel" />
+          <circle
+            class="avatar__progresso"
+            cx="50"
+            cy="50"
+            [attr.r]="raioAnel"
+            [attr.stroke-dasharray]="voltaAnel"
+            [attr.stroke-dashoffset]="anelVazio()"
+          />
+        </svg>
+        <span class="avatar__iniciais" aria-hidden="true">{{ iniciais() }}</span>
+        <span class="avatar__selo" aria-hidden="true">
+          <ng-container *ngTemplateOutlet="iconeNivel; context: { $implicit: progresso().nivel.id }" />
+        </span>
+      </div>
+
+      <div class="perfil__identidade">
+        <h2 class="perfil__nome" [title]="u.name">{{ u.name }}</h2>
+        <span class="perfil__email">{{ u.email }}</span>
+        <span class="perfil__desde">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+          Membro desde {{ membroDesde() }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Nível na jornada -->
+    <div class="nivel">
+      <div class="nivel__cabecalho">
+        <span class="nivel__rotulo">Nível {{ progresso().posicao }} de {{ niveis.length }}</span>
+        <strong class="nivel__nome">{{ progresso().nivel.nome }}</strong>
+        <p class="nivel__frase">{{ progresso().nivel.frase }}</p>
+      </div>
+
+      <ol class="trilha" aria-label="Níveis da jornada">
+        @for (n of niveis; track n.id; let i = $index) {
+          <li
+            class="trilha__passo"
+            [class.trilha__passo--feito]="i < progresso().posicao"
+            [class.trilha__passo--atual]="i === progresso().posicao - 1"
+            [attr.aria-current]="i === progresso().posicao - 1 ? 'step' : null"
+            [attr.data-nivel]="n.id"
+            [title]="n.nome"
+            [style.--i]="i"
+          >
+            <span class="trilha__icone" aria-hidden="true">
+              <ng-container *ngTemplateOutlet="iconeNivel; context: { $implicit: n.id }" />
+            </span>
+            <span class="trilha__nome">{{ n.nome }}</span>
+          </li>
+        }
+      </ol>
+
+      @if (progresso().proximo; as proximo) {
+        <div
+          class="nivel__barra"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="percentual()"
+          [attr.aria-label]="'Progresso até o nível ' + proximo.nome"
+        >
+          <span [style.width.%]="percentual()"></span>
+        </div>
+        <p class="nivel__falta">
+          @if (jornada()) {
+            {{ faltam() }} para chegar a <strong>{{ proximo.nome }}</strong>.
+          } @else {
+            Calculando sua jornada...
+          }
+        </p>
+      } @else {
+        <p class="nivel__falta nivel__falta--topo">Você chegou ao topo da jornada.</p>
+      }
+    </div>
+
+    <!-- Números desde o cadastro -->
+    <div class="numeros">
+      <div class="numeros__total">
+        <span class="numeros__rotulo">Total movimentado desde que você chegou</span>
+        @if (jornada(); as j) {
+          <strong class="numeros__valor">{{ formatarMoeda(total()) }}</strong>
+          <span class="divisao" aria-hidden="true">
+            <!-- Um lado zerado some (o mínimo de largura é só para fatias pequenas aparecerem) -->
+            <span class="divisao__entrada" [hidden]="total() > 0 && !j.entradas" [style.flex-grow]="j.entradas || (total() ? 0 : 1)"></span>
+            <span class="divisao__saida" [hidden]="total() > 0 && !j.saidas" [style.flex-grow]="j.saidas || (total() ? 0 : 1)"></span>
+          </span>
+        } @else {
+          <span class="mf-esqueleto numeros__esqueleto" aria-hidden="true"></span>
+        }
+      </div>
+
+      <dl class="numeros__grade">
+        <div class="numeros__item numeros__item--entrada">
+          <dt>Entradas</dt>
+          <dd>{{ jornada() ? formatarMoeda(jornada()!.entradas) : '—' }}</dd>
+        </div>
+        <div class="numeros__item numeros__item--saida">
+          <dt>Saídas</dt>
+          <dd>{{ jornada() ? formatarMoeda(jornada()!.saidas) : '—' }}</dd>
+        </div>
+        <div class="numeros__item">
+          <dt>Registros</dt>
+          <dd>{{ jornada()?.registros ?? '—' }}</dd>
+        </div>
+        <div class="numeros__item">
+          <dt>Meses com registro</dt>
+          <dd>{{ jornada()?.meses ?? '—' }}</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+}
+
+<!-- Ícone de cada nível: lupa, olho, alvo e coroa -->
+<ng-template #iconeNivel let-id>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    @switch (id) {
+      @case ('curioso') {
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+      }
+      @case ('atento') {
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+      }
+      @case ('estrategista') {
+        <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" />
+      }
+      @default {
+        <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /><path d="M5 19h14" />
+      }
+    }
+  </svg>
+</ng-template>
