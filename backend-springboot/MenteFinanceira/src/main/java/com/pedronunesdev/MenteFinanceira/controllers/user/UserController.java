@@ -1,9 +1,6 @@
 package com.pedronunesdev.MenteFinanceira.controllers.user;
 
-import com.pedronunesdev.MenteFinanceira.dto.user.UserDeleteRequest;
-import com.pedronunesdev.MenteFinanceira.dto.user.UserRequest;
-import com.pedronunesdev.MenteFinanceira.dto.user.UserResponse;
-import com.pedronunesdev.MenteFinanceira.dto.user.UserUpdateEmailRequest;
+import com.pedronunesdev.MenteFinanceira.dto.user.*;
 import com.pedronunesdev.MenteFinanceira.services.user.UserService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -36,10 +33,26 @@ public class UserController {
         return ResponseEntity.ok(userProfile);
     }
 
-    @PutMapping("/me")
-    public ResponseEntity<UserResponse> update(@RequestBody @Valid UserUpdateEmailRequest userUpdateEmailRequest){
+    @PutMapping("/email/me")
+    public ResponseEntity<UserResponse> updateUserEmail(@RequestBody @Valid UserUpdateEmailRequest userUpdateEmailRequest){
 
-        UserResponse userResponse = userService.update(userUpdateEmailRequest);
+        UserResponse userResponse = userService.updateUserEmail(userUpdateEmailRequest);
+
+        return ResponseEntity.ok(userResponse);
+    }
+
+    @PutMapping("/name/me")
+    public ResponseEntity<UserResponse> updateUserName(@RequestBody @Valid UserUpdateNameRequest userUpdateNameRequest){
+
+        UserResponse userResponse = userService.updateUserName(userUpdateNameRequest);
+
+        return ResponseEntity.ok(userResponse);
+    }
+
+    @PutMapping("/password/me")
+    public ResponseEntity<UserResponse> updateUserPassword(@RequestBody @Valid UserUpdatePasswordRequest userUpdatePasswordRequest){
+
+        UserResponse userResponse = userService.updateUserPassword(userUpdatePasswordRequest);
 
         return ResponseEntity.ok(userResponse);
     }

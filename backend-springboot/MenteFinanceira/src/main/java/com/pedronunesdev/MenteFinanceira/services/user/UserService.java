@@ -2,10 +2,7 @@ package com.pedronunesdev.MenteFinanceira.services.user;
 
 import com.pedronunesdev.MenteFinanceira.domain.role.Role;
 import com.pedronunesdev.MenteFinanceira.domain.user.User;
-import com.pedronunesdev.MenteFinanceira.dto.user.UserDeleteRequest;
-import com.pedronunesdev.MenteFinanceira.dto.user.UserRequest;
-import com.pedronunesdev.MenteFinanceira.dto.user.UserResponse;
-import com.pedronunesdev.MenteFinanceira.dto.user.UserUpdateEmailRequest;
+import com.pedronunesdev.MenteFinanceira.dto.user.*;
 import com.pedronunesdev.MenteFinanceira.enums.role.RoleType;
 import com.pedronunesdev.MenteFinanceira.exception.BusinessRuleException;
 import com.pedronunesdev.MenteFinanceira.exception.EmailAlreadyRegisteredException;
@@ -78,9 +75,11 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse update(UserUpdateEmailRequest userUpdateEmailRequest){
+    public UserResponse updateUserEmail(UserUpdateEmailRequest userUpdateEmailRequest){
 
-        if (userRepository.findByEmail(userUpdateEmailRequest.email()).isPresent()) throw new EmailAlreadyRegisteredException("O usuário não pode atualizar o email para um já cadastrado");
+        if (userRepository.findByEmail(userUpdateEmailRequest.email()).isPresent()){
+            throw new EmailAlreadyRegisteredException("O usuário não pode atualizar o email para um já cadastrado");
+        }
 
         User user = authenticationService.getAuthenticatedUser();
 
@@ -88,7 +87,7 @@ public class UserService {
 
         String passwordUserAuthenticate = user.getPassword();
 
-        if (bCryptPasswordEncoder.matches(passwordVerify, passwordUserAuthenticate)){
+        if (verifyMatchPasswords(passwordVerify,passwordUserAuthenticate)){
             user.setEmail(userUpdateEmailRequest.email());
             User userUpdated = userRepository.save(user);
             return new UserResponse(
@@ -103,6 +102,62 @@ public class UserService {
     }
 
     @Transactional
+    public UserResponse updateUserName(UserUpdateNameRequest userUpdateNameRequest){
+
+        User user = authenticationService.getAuthenticatedUser();
+
+        String passwordVerify = userUpdateNameRequest.password();
+
+        String passwordUserAuthenticate = user.getPassword();
+
+        if (verifyMatchPasswords(passwordVerify,passwordUserAuthenticate)){
+            user.setName(userUpdateNameRequest.name());
+            User userUpdated = userRepository.save(user);
+            return new UserResponse(
+                    userUpdated.getId(),
+                    userUpdated.getName(),
+                    userUpdated.getEmail(),
+                    userUpdated.getCreationDate(),
+                    userUpdated.getUpdateDate()
+            );
+        }
+        else throw new BusinessRuleException("Erro ao atualizar nome do usuário, senha inválida ou incorreta");
+    }
+
+    @Transactional
+    public UserResponse updateUserPassword(UserUpdatePasswordRequest userUpdatePasswordRequest){
+
+        User user = authenticationService.getAuthenticatedUser();
+
+        String currentPasswordVerify = userUpdatePasswordRequest.currentPassword();
+
+        String newPasswordVerify = userUpdatePasswordRequest.newPassword();
+
+        String passwordUserAuthenticate = user.getPassword();
+
+        if (verifyMatchPasswords(currentPasswordVerify, passwordUserAuthenticate)){
+
+            if (verifyMatchPasswords(newPasswordVerify, passwordUserAuthenticate)){
+                throw new BusinessRuleException("O usuário não pode atualizar a senha para uma já cadastrada");
+            }
+
+            String newPasswordCrypt = bCryptPasswordEncoder.encode(newPasswordVerify);
+
+            user.setPassword(newPasswordCrypt);
+
+            User userUpdated = userRepository.save(user);
+            return new UserResponse(
+                    userUpdated.getId(),
+                    userUpdated.getName(),
+                    userUpdated.getEmail(),
+                    userUpdated.getCreationDate(),
+                    userUpdated.getUpdateDate()
+            );
+        }
+        else throw new BusinessRuleException("Erro ao atualizar senha do usuário, senha atual inválida ou incorreta");
+    }
+
+    @Transactional
     public void delete(UserDeleteRequest userDeleteRequest){
 
         User user = authenticationService.getAuthenticatedUser();
@@ -111,9 +166,13 @@ public class UserService {
 
         String passwordUserAuthenticate = user.getPassword();
 
-        if (bCryptPasswordEncoder.matches(passwordVerify, passwordUserAuthenticate)){
+        if (verifyMatchPasswords(passwordVerify,passwordUserAuthenticate)){
             userRepository.delete(user);
             log.info("Usuário {} deletado com sucesso", user.getId());
         }
+    }
+
+    private boolean verifyMatchPasswords(String password1, String password2){
+        return bCryptPasswordEncoder.matches(password1,password2);
     }
 }
