@@ -2,6 +2,7 @@ package com.pedronunesdev.MenteFinanceira.repositories.movement;
 
 import com.pedronunesdev.MenteFinanceira.domain.movement.Movement;
 import com.pedronunesdev.MenteFinanceira.domain.wallet.Wallet;
+import com.pedronunesdev.MenteFinanceira.dto.movement.SummaryMovements;
 import com.pedronunesdev.MenteFinanceira.dto.movement.TotalByCategory;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
 import org.springframework.data.domain.Page;
@@ -103,4 +104,19 @@ public interface MovementRepository extends JpaRepository<Movement,Long> {
     AND m.movementId = :movementId
 """)
     Optional<Movement> findMovementByMovementIdAndWallet(@Param("movementId") Long movementId, @Param("wallet") Wallet wallet);
+
+    @Query("""
+    SELECT new com.pedronunesdev.MenteFinanceira.dto.movement.SummaryMovements(
+        SUM(CASE WHEN m.movementType = :income THEN m.movedAmount ELSE NULL END),
+        SUM(CASE WHEN m.movementType = :withdrawal THEN m.movedAmount ELSE NULL END),
+        COUNT(m),
+        COUNT(CASE WHEN m.movementType = :withdrawal THEN 1 ELSE NULL END),
+        COUNT(CASE WHEN m.movementType = :income THEN 1 ELSE NULL END),
+        COUNT(DISTINCT YEAR(m.executionDate) * 100 + MONTH(m.executionDate)))
+    FROM Movement m
+    WHERE m.wallet.user.id = :userId
+""")
+    SummaryMovements summarize(@Param("userId") Long userId,
+                               @Param("income") MovementType income,
+                               @Param("withdrawal") MovementType withdrawal);
 }

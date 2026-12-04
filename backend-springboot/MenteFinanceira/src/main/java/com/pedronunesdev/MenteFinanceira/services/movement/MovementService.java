@@ -179,6 +179,18 @@ public class MovementService {
         );
     }
 
+    public SummaryMovements getSummaryMovementsByUser(){
+
+        Long userId = authenticationService.extractAuthenticatedUserId();
+
+        SummaryMovements summaryMovements = movementRepository.summarize(userId,MovementType.ENTRADA,MovementType.RETIRADA);
+
+        log.info("Dados das movimentações do usuário {} buscada. movimentações: {}, meses com atividade: {}",
+                userId, summaryMovements.movementCountTotal(), summaryMovements.activeMonths());
+
+        return summaryMovements;
+    }
+
     public RollBackBalance deleteMovementByIdAndWallet(Long movementId, Wallet wallet){
 
         Movement movement = movementRepository.findMovementByMovementIdAndWallet(movementId,wallet)

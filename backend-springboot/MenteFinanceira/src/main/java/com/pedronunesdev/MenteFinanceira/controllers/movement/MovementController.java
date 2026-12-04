@@ -2,6 +2,7 @@ package com.pedronunesdev.MenteFinanceira.controllers.movement;
 
 import com.pedronunesdev.MenteFinanceira.dto.movement.AnalysisMovementCategory;
 import com.pedronunesdev.MenteFinanceira.dto.movement.MovementResponse;
+import com.pedronunesdev.MenteFinanceira.dto.movement.SummaryMovements;
 import com.pedronunesdev.MenteFinanceira.enums.movement.MovementType;
 import com.pedronunesdev.MenteFinanceira.services.movement.MovementService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -51,5 +52,10 @@ public class MovementController {
         AnalysisMovementCategory response = movementService.analyzeMovementsByMonth(initialDate, finalDate);
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/summary")
+    public ResponseEntity<SummaryMovements> getSummaryMovementsByUser(){
+        return ResponseEntity.ok(movementService.getSummaryMovementsByUser());
     }
 }
