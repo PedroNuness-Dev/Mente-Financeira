@@ -170,6 +170,7 @@ public class UserService {
             userRepository.delete(user);
             log.info("Usuário {} deletado com sucesso", user.getId());
         }
+        else throw new BusinessRuleException("Senha inválida ou incorreta");
     }
 
     private boolean verifyMatchPasswords(String password1, String password2){
