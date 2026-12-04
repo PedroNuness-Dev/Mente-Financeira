@@ -81,8 +81,12 @@ describe('CartaoPerfilComponent', () => {
     expect(texto()).toContain('4.250,50');
     expect(texto()).toContain('3.000,00');
     expect(texto()).toContain('1.250,50');
-    expect(texto()).toContain('20 depósitos');
-    expect(texto()).toContain('40 retiradas');
+    // A contagem fica numa linha própria, abaixo do valor (não dentro do dd do valor)
+    const qtds: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.numeros__qtd'));
+    expect(qtds.map((q) => [q.tagName, q.textContent?.trim()])).toEqual([
+      ['DD', '20 depósitos'],
+      ['DD', '40 retiradas'],
+    ]);
     // 60 registros em 2 meses = Estrategista
     expect(texto()).toContain('Estrategista');
     expect(texto()).toContain('Nível 3 de 4');

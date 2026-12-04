@@ -383,9 +383,8 @@
     }
   }
 
-  /* Quantos registros formam o valor: "2 depósitos" */
-  &__qtd {
-    display: block;
+  /* Quantos registros formam o valor: "2 depósitos" (um dd próprio, abaixo do valor) */
+  &__item dd.numeros__qtd {
     margin-top: 0.1rem;
     color: var(--ink-soft);
     font-size: 0.7rem;

@@ -101,21 +101,17 @@
       <dl class="numeros__grade">
         <div class="numeros__item numeros__item--entrada">
           <dt>Entradas</dt>
-          <dd>
-            {{ jornada() ? formatarMoeda(jornada()!.entradas) : '—' }}
-            @if (jornada(); as j) {
-              <span class="numeros__qtd">{{ contagem(j.depositos, 'depósito', 'depósitos') }}</span>
-            }
-          </dd>
+          <dd>{{ jornada() ? formatarMoeda(jornada()!.entradas) : '—' }}</dd>
+          @if (jornada(); as j) {
+            <dd class="numeros__qtd">{{ contagem(j.depositos, 'depósito', 'depósitos') }}</dd>
+          }
         </div>
         <div class="numeros__item numeros__item--saida">
           <dt>Saídas</dt>
-          <dd>
-            {{ jornada() ? formatarMoeda(jornada()!.saidas) : '—' }}
-            @if (jornada(); as j) {
-              <span class="numeros__qtd">{{ contagem(j.retiradas, 'retirada', 'retiradas') }}</span>
-            }
-          </dd>
+          <dd>{{ jornada() ? formatarMoeda(jornada()!.saidas) : '—' }}</dd>
+          @if (jornada(); as j) {
+            <dd class="numeros__qtd">{{ contagem(j.retiradas, 'retirada', 'retiradas') }}</dd>
+          }
         </div>
         <div class="numeros__item">
           <dt>Registros</dt>
